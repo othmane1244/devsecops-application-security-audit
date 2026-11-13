@@ -4,6 +4,25 @@ Audit d’OWASP Juice Shop `v20.3.0` avec Trivy et (en reproduction open
 source) le plan Jit : analyse des constats, corrections ciblées, contre-audit
 et décision de livraison argumentée.
 
+> **English summary.** Security audit of OWASP Juice Shop `v20.3.0`
+> (student DevSecOps project, 2026). Trivy found 98 issues in the container
+> image; each was triaged by hand. Three JWT flaws were proven: a hard-coded
+> private signing key (F-002), algorithm confusion accepting `alg: none` and
+> HS256 tokens (F-001), and tokens without expiry (F-003). The fixes, made in
+> a [fork](https://github.com/othmane1244/juice-shop/tree/audit/corrections),
+> turned forged-token requests from HTTP 200 into 401. Detections dropped from
+> 124 to 105 (same scanner database), and all 417 server and 545 API tests
+> pass. A blocking Trivy CI check rejects any pull request that reintroduces a
+> fixable CRITICAL/HIGH vulnerability; this was shown with a real refused
+> merge (HTTP 405). Jit was unreachable, so its "Minimal Viable Security" plan
+> was reproduced with Semgrep, OSV-Scanner, Gitleaks and KICS, a substitution
+> approved by the professor. **Verdict:** not shippable for real exposure
+> (SQL injection, `eval`, and an unfixable MarsDB flaw are built into Juice
+> Shop); acceptable only as an isolated training target.
+>
+> Documentation is in French. Start with the
+> [delivery decision](docs/decision-livraison.md).
+
 ## État final (6 novembre 2026)
 
 > **Verdict : non livrable en exposition réelle ; acceptable seulement
@@ -97,6 +116,10 @@ dans `reports/jit/brut/`, ignoré par git.
 | [scripts/compare-trivy.mjs](scripts/compare-trivy.mjs) | Compare deux rapports Trivy (avant/après) |
 | [scripts/dump-loaded.js](scripts/dump-loaded.js) | Relève les paquets chargés et les bibliothèques projetées d’un processus Node |
 | [scripts/synthese-plan-jit.mjs](scripts/synthese-plan-jit.mjs) | Synthèse du plan reproduit et recoupement avec Trivy |
+
+`keycheck.py` demande le paquet `cryptography` :
+`python -m pip install -r scripts/requirements.txt`. Les scripts `.mjs` et
+`.js` n’utilisent que les modules intégrés de Node.js.
 
 ### Dans le fork [`othmane1244/juice-shop`](https://github.com/othmane1244/juice-shop)
 
@@ -327,3 +350,13 @@ refusés (HTTP 401) et la CVE n’apparaît plus dans le scan de l’image corri
 
 - Othmane Aliouali
 - Youssef AIT KARROUM
+
+## Sécurité et licence
+
+- Contrôle continu : le workflow [Secrets (Gitleaks)](.github/workflows/secrets.yml)
+  analyse les nouveaux commits à chaque push et à chaque PR. L’historique
+  complet a été vérifié en local le 13 novembre 2026 (Gitleaks 8.30.1,
+  aucune fuite).
+- Signaler un problème : voir [SECURITY.md](SECURITY.md).
+- Licence : [MIT](LICENSE). Les rapports bruts de `reports/` sont des sorties
+  d’outils sur OWASP Juice Shop, lui-même sous licence MIT.
