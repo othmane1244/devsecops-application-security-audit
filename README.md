@@ -354,7 +354,9 @@ refusés (HTTP 401) et la CVE n’apparaît plus dans le scan de l’image corri
 ## Sécurité et licence
 
 - Contrôle continu : le workflow [Secrets (Gitleaks)](.github/workflows/secrets.yml)
-  analyse tout l’historique à chaque push et à chaque PR.
+  analyse les nouveaux commits à chaque push et à chaque PR. L’historique
+  complet a été vérifié en local le 13 novembre 2026 (Gitleaks 8.30.1,
+  aucune fuite).
 - Signaler un problème : voir [SECURITY.md](SECURITY.md).
 - Licence : [MIT](LICENSE). Les rapports bruts de `reports/` sont des sorties
   d’outils sur OWASP Juice Shop, lui-même sous licence MIT.
