@@ -77,8 +77,7 @@ consultent à la demande.
      [SBOM](docs/sbom/README.md);
    - préparation Jit : [étude](docs/jit/README.md),
      [procédure de connexion non exécutée](docs/jit/procedure-connexion-fork.md);
-   - [feuille de route](docs/feuille-de-route.md) et le plan d’action
-     `Plan_Action_AuditTrace_Trivy_Jit.docx`.
+   - [feuille de route](docs/feuille-de-route.md).
 
 ## Index des preuves
 

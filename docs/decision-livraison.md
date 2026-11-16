@@ -9,8 +9,8 @@ branche `audit/corrections`, image `juice-shop-corrige:audit-lock`.
 
 ## 1. Critères définis au départ
 
-Les critères viennent du plan d’action (`Plan_Action_AuditTrace_Trivy_Jit.docx`,
-section 04, étape P0.5 : « définir les critères de livraison avant les
+Les critères viennent du plan d’action interne de l’équipe (non publié dans ce
+dépôt ; section 04, étape P0.5 : « définir les critères de livraison avant les
 scans »). Le plan prévoit quatre issues : **audit incomplet** (preuve
 obligatoire absente ou contrôle invalide), **livraison bloquée** (audit valide
 mais critère bloquant non satisfait), **sous conditions** (exceptions
