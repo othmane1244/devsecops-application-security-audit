@@ -15,6 +15,16 @@ Sont à signaler :
 - une faille dans les scripts de [`scripts/`](scripts/) ou dans les
   workflows de [`.github/workflows/`](.github/workflows/).
 
+## Faux positif connu
+
+[`scripts/keycheck.py`](scripts/keycheck.py) contient le motif
+`-----BEGIN RSA PRIVATE KEY-----` dans une **expression régulière** : le script
+cherche la clé de démonstration codée en dur dans le code de Juice Shop
+(constat [F-002](docs/findings/F-002-cle-privee-jwt-codee-en-dur.md)) sans
+contenir ni afficher aucune clé. Gitleaks 8.30.1 avec sa configuration par
+défaut ne le signale pas ; un autre outil ou une autre configuration peut le
+faire. Ce n’est pas un secret à signaler.
+
 ## Signaler une vulnérabilité
 
 Ne pas ouvrir d’issue publique. Utiliser le signalement privé de GitHub :
