@@ -89,7 +89,7 @@ Environ une heure pour les étapes 1 à 7 ; les fiches de l’étape 8 se consul
    risques acceptés.
 6. **[Démonstration du blocage](docs/demonstration-blocage.md)** : une PR
    qui réintroduit une dépendance vulnérable est refusée.
-7. **Jit (substitution)** : [accès bloqué et validation](docs/jit/acces-bloque.md), puis
+7. **Jit (substitution)** : [accès bloqué et justification](docs/jit/acces-bloque.md), puis
    [comparaison Trivy / plan Jit reproduit](docs/jit/comparaison-trivy-plan-jit.md)
    (ce que Semgrep trouve dans le code et que Trivy ne voit pas).
 8. **À la demande** :
@@ -373,8 +373,8 @@ refusés (HTTP 401) et la CVE n’apparaît plus dans le scan de l’image corri
 ## Contexte
 
 Projet du module « Compliance et Gouvernance », cycle ingénieur IA & Cybersécurité (ENSA Béni
-Mellal), réalisé en binôme, octobre-novembre 2026. La substitution du plan Jit par des outils
-open source a été validée par l’enseignant le 6 novembre 2026.
+Mellal), réalisé en binôme, octobre-novembre 2026. Le remplacement de Jit par des outils open
+source est une substitution décidée par l’équipe et justifiée (jit.io inaccessible).
 
 ## Équipe
 
