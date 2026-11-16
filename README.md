@@ -376,11 +376,6 @@ Projet du module « Compliance et Gouvernance », cycle ingénieur IA & Cybersé
 Mellal), réalisé en binôme, octobre-novembre 2026. Le remplacement de Jit par des outils open
 source est une substitution décidée par l’équipe et justifiée (jit.io inaccessible).
 
-## Équipe
-
-- Othmane Aliouali
-- Youssef Ait Karroum
-
 ## Licence
 
 [MIT](LICENSE). Les rapports bruts de `reports/` sont des sorties d’outils sur OWASP Juice
