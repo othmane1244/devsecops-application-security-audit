@@ -216,12 +216,13 @@ Ces éléments relient le digest de dépôt `cea5…`, le manifeste enfant `linu
 
 ### 4. Informations restant à vérifier
 
-- Confirmer par inspection statique si le code transmet une valeur numérique à `base64url`; ce point n’est pas nécessaire pour écarter le prérequis de runtime, mais il complète l’analyse de l’usage du paquet.
+- **Point résolu — usage par le code applicatif.** Aucun appel direct à `base64url` n’existe dans les deux fichiers qui portent la chaîne de vérification JWT. Mesure reproductible sur la branche d’origine `audit/base-v20.3.0` du fork : `grep -c base64url lib/insecurity.ts routes/verify.ts` renvoie `0` pour les deux fichiers. Le paquet est donc une dépendance transitive, pas une bibliothèque appelée par le code de l’application. L’usage avec argument numérique décrit par l’avis n’est pas présent dans ces chemins.
+- **Limite subsistante — usage dans les dépendances.** Ce contrôle couvre les deux fichiers applicatifs de la famille authentification. Il n’établit pas l’absence d’appel numérique à l’intérieur d’une dépendance tierce de l’image. Cette limite ne change pas la conclusion, qui repose sur le prérequis de runtime et non sur l’usage.
 - Vérifier le rapprochement de `NSWG-ECO-428` avec `GHSA-rvg8-pwq2-xj7q` dans la base de vulnérabilités utilisée par Trivy; l’avis GHSA précise qu’aucun CVE n’est attribué.
 
 ### 5. Conclusion provisoire sur l’applicabilité
 
-La version `0.0.6` est dans l’intervalle détecté, mais le runtime de l’image liée au rapport est Node.js `v24.21.0`, et non Node.js 4.x ou antérieur. Le prérequis de runtime décrit par l’avis n’est donc pas satisfait dans l’image auditée. **L’alerte reste une observation valide du scan, mais le scénario `NSWG-ECO-428` / `GHSA-rvg8-pwq2-xj7q` décrit par l’avis ne paraît pas applicable à ce runtime.** Aucun appel avec argument numérique n’a été vérifié; ce point d’usage reste à documenter, sans modifier cette conclusion sur le prérequis de runtime.
+La version `0.0.6` est dans l’intervalle détecté, mais le runtime de l’image liée au rapport est Node.js `v24.21.0`, et non Node.js 4.x ou antérieur. Le prérequis de runtime décrit par l’avis n’est donc pas satisfait dans l’image auditée. **L’alerte reste une observation valide du scan, mais le scénario `NSWG-ECO-428` / `GHSA-rvg8-pwq2-xj7q` décrit par l’avis ne paraît pas applicable à ce runtime.** Le point d’usage est désormais documenté : aucun appel direct à `base64url` n’existe dans `lib/insecurity.ts` ni dans `routes/verify.ts` sur la branche d’origine, le paquet étant une dépendance transitive. Cette vérification confirme la conclusion sans la fonder : le prérequis écarté reste celui du runtime.
 
 ## Détections MEDIUM de `jsonwebtoken` dans le rapport initial
 
@@ -276,7 +277,7 @@ Le rapport initial comporte **quatre lignes MEDIUM** (deux avis × deux installa
 2. L’usage de `jsonwebtoken@0.4.0` est confirmé dans les sources et les copies compilées. L’applicabilité de `CVE-2022-23539` à une combinaison clé/algorithme précise reste à établir; aucun test d’acceptation de jeton n’a été effectué.
 3. Pour `express-jwt`, aucune configuration dynamique ni référence `jwks-rsa` n’a été trouvée dans l’image inspectée. Le prérequis fournisseur de clés de `CVE-2020-15084` est absent des configurations observées; les limites d’une recherche statique demeurent.
 4. Les consommateurs observés de `jws@0.2.6` sont recensés. `CVE-2016-1000223` correspond à un chemin de vérification applicatif avec algorithme déterminé par le header; l’acceptation d’un jeton forgé n’a pas été vérifiée. Les prérequis de `CVE-2025-65945` ne sont pas présents dans les appels observés.
-5. Pour `base64url`, le runtime `v24.21.0` est relié au contenu de l’image auditée par le digest de manifeste, l’ImageID du rapport et les 24 DiffIDs concordants. Le type d’arguments transmis par le code reste à documenter.
+5. Pour `base64url`, le runtime `v24.21.0` est relié au contenu de l’image auditée par le digest de manifeste, l’ImageID du rapport et les 24 DiffIDs concordants. Le type d’arguments transmis par le code est documenté depuis la section « Suite donnée après correction » : aucun appel direct n’existe dans les deux fichiers applicatifs de cette famille, le paquet étant une dépendance transitive. L’incertitude restante porte sur les appels internes aux dépendances tierces, et non sur le code de l’application.
 
 ## Limites de cette analyse
 
@@ -327,3 +328,46 @@ Chemin : `juice-shop/node_modules/base64url/package.json`.
 - `CVE-2016-1000223` sur `jws` et `CVE-2015-9235` sur `jsonwebtoken` passent par `jws.verify()` dans des chemins communs. Les avis restent des détections distinctes; le rapport ne fournit pas une équivalence d’identifiants entre ces deux CVE.
 - `NSWG-ECO-428` correspond au même avis documenté par `GHSA-rvg8-pwq2-xj7q`; cette référence GHSA sert au rapprochement, sans ajouter une onzième détection au rapport.
 - Le total demeure **10 détections Trivy**. L’analyse statique établit des configurations compatibles ou des prérequis absents; elle ne démontre pas l’exploitation ni l’impact final sur l’application.
+
+## Suite donnée après correction
+
+Cette section a été ajoutée pour lever le point d'usage laissé ouvert pour `base64url` et pour consigner ce que les corrections ont changé sur cette détection. Elle ne réinterprète aucune des dix détections ci-dessus : elle compare deux états déjà mesurés du dossier.
+
+### Ce que le code applicatif appelle
+
+| Contrôle | Commande | Résultat |
+|---|---|---|
+| Appel direct à `base64url` dans la chaîne de vérification | `grep -c base64url lib/insecurity.ts routes/verify.ts` sur `audit/base-v20.3.0` | `0` dans les deux fichiers |
+
+Le paquet `base64url@0.0.6` est donc présent dans l'image comme dépendance transitive, et non comme bibliothèque appelée par le code de l'application. C'est ce qui manquait pour clore le point d'usage : l'entrée numérique décrite par l'avis ne provient pas de ces chemins applicatifs.
+
+### Ce que les corrections ont changé
+
+Le paquet n'apparaît plus du tout dans l'arbre de dépendances de la version corrigée.
+
+| Contrôle | Source | Résultat |
+|---|---|---|
+| Présence de `base64url` dans le verrou de dépendances corrigé | `package-lock.json` de `audit/corrections`, 1353 paquets | **absent** |
+| Versions de la chaîne JWT après correction | même fichier | `jws` 4.0.1, `jsonwebtoken` 9.0.3, `express-jwt` 8.5.1 |
+
+Trivy le confirme sur les rapports conservés dans `reports/` :
+
+| Rapport | Détections `base64url` |
+|---|---|
+| [`trivy-image-v20.3.0-rescan.json`](../../reports/trivy-image-v20.3.0-rescan.json) — 124 détections | `NSWG-ECO-428` (HIGH) et `GHSA-rvg8-pwq2-xj7q` (MEDIUM) sur `base64url@0.0.6` |
+| [`trivy-image-corrige.json`](../../reports/trivy-image-corrige.json) — 105 détections | **aucune** |
+
+La disparition s'explique par la mise à jour de la chaîne JWT, vérifiée dans les métadonnées publiées du registre npm :
+
+| Version de `jws` | Dépendances déclarées | Source |
+|---|---|---|
+| `0.2.6` (version d'origine) | `jwa: 0.0.1`, **`base64url: 0.0.6`** | [registry.npmjs.org/jws/0.2.6](https://registry.npmjs.org/jws/0.2.6) |
+| `4.0.1` (version corrigée) | `jwa: ^2.0.1`, `safe-buffer: ^5.0.1` — **plus de `base64url`** | [registry.npmjs.org/jws/4.0.1](https://registry.npmjs.org/jws/4.0.1) |
+
+L'ancien `jws@0.2.6` épinglait exactement la version détectée, `base64url@0.0.6`; la version corrigée ne déclare plus cette dépendance. Les deux détections ont donc été supprimées **comme effet indirect** des corrections de F-001, et non par une action visant ce paquet.
+
+### Portée de ce constat
+
+- Ce résultat ne requalifie pas la conclusion sur l'applicabilité. Le scénario de l'avis restait non applicable au runtime observé *avant* correction; il est désormais sans objet puisque le paquet est absent.
+- `package-lock.json` n'existe que sur `audit/corrections` (HTTP 404 sur `audit/base-v20.3.0`). Aucune comparaison de verrou avant/après n'est donc possible : la preuve de l'état d'origine est le rapport de scan, pas un fichier de verrou.
+- Les détections d'origine restent conservées dans les rapports et dans le décompte de dix lignes ci-dessus. Une détection corrigée n'est pas une détection effacée.
