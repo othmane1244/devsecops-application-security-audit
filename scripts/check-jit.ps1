@@ -4,8 +4,11 @@
 
 .DESCRIPTION
     Ce script constate, de maniere reproductible, si les services de Jit
-    repondent. Il n'envoie aucune donnee du projet : il se limite a une
-    resolution DNS et a une requete HTTP HEAD sur la racine de chaque hote.
+    repondent. Il n'envoie aucune donnee du projet. Il effectue uniquement :
+      - une resolution DNS de chaque hote ;
+      - une requete HTTP HEAD sur la racine de chaque hote qui resout ;
+      - une requete DNS sur HTTPS vers le resolveur public Cloudflare
+        (1.1.1.1), qui recoit donc les noms interroges, et rien d'autre.
 
     Pour chaque hote il releve :
       - la resolution DNS (adresses A/AAAA, ou le code d'echec) ;
@@ -31,14 +34,21 @@
     Delai maximal par requete HTTP, en secondes. Par defaut 15.
 
 .EXAMPLE
-    pwsh -File scripts/check-jit.ps1
+    powershell -File scripts/check-jit.ps1
 
 .EXAMPLE
-    pwsh -File scripts/check-jit.ps1 -Hosts 'jit.io','platform.jit.io' -TimeoutSeconds 20
+    powershell -File scripts/check-jit.ps1 -Hosts jit.io,platform.jit.io -TimeoutSeconds 20
+
+    Avec « -File », PowerShell transmet « jit.io,platform.jit.io » comme une
+    seule chaine ; le script la redecoupe sur les virgules.
 
 .NOTES
     Sortie : reports/jit-disponibilite/jit-disponibilite-<horodatage UTC>.json
-    Code de retour : 0 si au moins un hote repond en HTTP, 1 si aucun.
+    Codes de retour :
+      0 = au moins un hote repond en HTTP ;
+      1 = mesure faite, aucun hote ne repond (resultat valide) ;
+      2 = aucune mesure produite (erreur du script).
+    Teste sous Windows PowerShell 5.1.
 #>
 [CmdletBinding()]
 param(
@@ -49,6 +59,19 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# Appele par « powershell -File script.ps1 -Hosts a,b », PowerShell ne decoupe
+# pas la liste : tout arrive comme une seule chaine « a,b ». On redecoupe donc
+# sur la virgule, sinon un nom d'hote invente se retrouverait dans la preuve.
+$Hosts = @(
+    $Hosts |
+        ForEach-Object { $_ -split ',' } |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ }
+)
+if ($Hosts.Count -eq 0) {
+    throw 'Aucun hote a tester : le parametre -Hosts est vide.'
+}
 
 # Racine du depot = dossier parent de scripts/, afin que le script fonctionne
 # quel que soit le repertoire courant.
@@ -62,21 +85,54 @@ function Test-JitDns {
     param([string]$HostName)
 
     try {
-        $records = Resolve-DnsName -Name $HostName -ErrorAction Stop |
-            Where-Object { $_.IPAddress }
-        $addresses = @($records | ForEach-Object { $_.IPAddress } | Sort-Object -Unique)
+        $records = @(Resolve-DnsName -Name $HostName -ErrorAction Stop)
+
+        # Une reponse DNS melange plusieurs types : A (1), AAAA (28) et CNAME (5).
+        # Un CNAME ne porte pas de propriete « IPAddress » : sous Set-StrictMode,
+        # la lire directement leve une erreur, et un hote vivant mais derriere un
+        # CNAME serait alors enregistre comme injoignable. On teste donc la
+        # presence de la propriete avant de la lire.
+        $addresses = @(
+            $records |
+                Where-Object { $_.PSObject.Properties['IPAddress'] -and $_.IPAddress } |
+                ForEach-Object { $_.IPAddress } |
+                Sort-Object -Unique
+        )
+        # Les CNAME sont conserves a part : ils expliquent la chaine de resolution.
+        $aliases = @(
+            $records |
+                Where-Object { $_.PSObject.Properties['NameHost'] -and $_.NameHost } |
+                ForEach-Object { $_.NameHost } |
+                Sort-Object -Unique
+        )
 
         if ($addresses.Count -eq 0) {
             # Le nom existe mais ne porte aucune adresse A/AAAA.
-            return [ordered]@{ statut = 'aucune-adresse'; adresses = @(); detail = 'Reponse DNS sans enregistrement A/AAAA' }
+            return [ordered]@{
+                statut   = 'aucune-adresse'
+                adresses = @()
+                alias    = $aliases
+                detail   = 'Reponse DNS sans enregistrement A/AAAA'
+            }
         }
-        return [ordered]@{ statut = 'resolu'; adresses = $addresses; detail = $null }
+        return [ordered]@{ statut = 'resolu'; adresses = $addresses; alias = $aliases; detail = $null }
     }
     catch {
         $message = $_.Exception.Message.Trim()
-        # Un nom inexistant (NXDOMAIN) est un etat distinct d'une panne de resolveur.
-        $statut = if ($message -match 'DNS name does not exist|NXDOMAIN|n.existe pas') { 'nxdomain' } else { 'echec' }
-        return [ordered]@{ statut = $statut; adresses = @(); detail = $message }
+        # NXDOMAIN (nom inexistant) est un etat distinct d'une panne de resolveur.
+        # On s'appuie sur FullyQualifiedErrorId, independant de la langue du
+        # systeme : les messages d'erreur, eux, sont traduits.
+        $errorId = [string]$_.FullyQualifiedErrorId
+        $statut = if ($errorId -match 'DNS_ERROR_RCODE_NAME_ERROR') {
+            'nxdomain'
+        }
+        elseif ($message -match 'DNS name does not exist|NXDOMAIN') {
+            'nxdomain'
+        }
+        else {
+            'echec'
+        }
+        return [ordered]@{ statut = $statut; adresses = @(); alias = @(); detail = $message; code_erreur = $errorId }
     }
 }
 
@@ -86,43 +142,109 @@ function Test-JitHttp {
     param([string]$HostName, [int]$Timeout)
 
     $uri = "https://$HostName/"
+    $response = $null
     try {
-        $response = Invoke-WebRequest -Uri $uri -Method Head -TimeoutSec $Timeout `
-            -MaximumRedirection 0 -ErrorAction Stop
+        # HttpWebRequest plutot qu'Invoke-WebRequest : sous Windows PowerShell
+        # 5.1, « Invoke-WebRequest -MaximumRedirection 0 » leve une
+        # InvalidOperationException **sans** objet Response des que le serveur
+        # redirige. Un hote qui repond « 301 » serait alors enregistre comme
+        # injoignable. Ici la redirection est conservee telle quelle, avec son
+        # code et son en-tete Location.
+        $request = [System.Net.HttpWebRequest]::Create($uri)
+        $request.Method = 'HEAD'
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = $Timeout * 1000
+        $request.UserAgent = 'audit-devsecops/check-jit'
+
+        $response = $request.GetResponse()
         return [ordered]@{
             statut      = 'reponse'
             code        = [int]$response.StatusCode
             redirection = $response.Headers['Location']
             detail      = $null
+            statut_web  = $null
         }
     }
     catch {
         $exception = $_.Exception
 
-        # Une reponse 3xx/4xx/5xx reste une reponse du service : on la garde.
-        $response = $null
-        if ($exception.PSObject.Properties['Response']) { $response = $exception.Response }
-        if ($response -and $response.PSObject.Properties['StatusCode'] -and $response.StatusCode) {
+        # PowerShell encapsule l'erreur d'un appel .NET dans une
+        # MethodInvocationException : la WebException, qui porte « Status » et
+        # « Response », se trouve alors dans InnerException. Sans ce
+        # deballage, la classification retomberait sur les messages traduits.
+        while ($exception -and -not $exception.PSObject.Properties['Status'] -and $exception.InnerException) {
+            $exception = $exception.InnerException
+        }
+
+        # Une reponse 4xx/5xx reste une reponse du service : on la garde.
+        # WebException porte alors la reponse du serveur.
+        $errorResponse = $null
+        if ($exception.PSObject.Properties['Response']) { $errorResponse = $exception.Response }
+        if ($errorResponse -and $errorResponse.PSObject.Properties['StatusCode'] -and $errorResponse.StatusCode) {
             $location = $null
-            try { $location = $response.Headers['Location'] } catch { $location = $null }
+            try { $location = $errorResponse.Headers['Location'] } catch { $location = $null }
+            $code = [int]$errorResponse.StatusCode
+            try { $errorResponse.Close() } catch { }
             return [ordered]@{
                 statut      = 'reponse'
-                code        = [int]$response.StatusCode
+                code        = $code
                 redirection = $location
                 detail      = $null
+                statut_web  = $null
             }
         }
 
         # Sinon : aucune reponse HTTP. On classe la cause sans l'interpreter.
+        #
+        # La classification s'appuie sur l'enumeration WebException.Status, qui
+        # ne depend pas de la langue du systeme. Les messages d'erreur Windows
+        # sont traduits : s'y fier rendrait le resultat different selon le poste,
+        # alors que la distinction « nom inexistant » / « echec TLS » est
+        # justement le point que ce script doit etablir.
         $message = $exception.Message.Trim()
-        $statut = switch -Regex ($message) {
-            'SEC_E_|canal s|secure channel|SSL|TLS|handshake|authentification' { 'echec-tls' }
-            'remote name|nom distant|could not be resolved|resolve' { 'dns-non-resolu' }
-            'timed out|delai|timeout' { 'delai-depasse' }
-            default { 'echec-connexion' }
+        $webStatus = $null
+        if ($exception.PSObject.Properties['Status'] -and $exception.Status) {
+            $webStatus = [string]$exception.Status
         }
-        return [ordered]@{ statut = $statut; code = $null; redirection = $null; detail = $message }
+
+        $statut = switch ($webStatus) {
+            'NameResolutionFailure' { 'dns-non-resolu' }
+            'SecureChannelFailure'  { 'echec-tls' }
+            'TrustFailure'          { 'echec-tls' }
+            'Timeout'               { 'delai-depasse' }
+            'ConnectFailure'        { 'echec-connexion' }
+            default {
+                # Repli par motif si WebException.Status est absent (certaines
+                # erreurs ne sont pas des WebException). Premier motif retenu.
+                if ($message -match 'SEC_E_|canal s|secure channel|SSL|TLS|handshake') { 'echec-tls' }
+                elseif ($message -match 'remote name|nom distant|could not be resolved') { 'dns-non-resolu' }
+                elseif ($message -match 'timed out|d.lai|timeout') { 'delai-depasse' }
+                else { 'echec-connexion' }
+            }
+        }
+
+        return [ordered]@{
+            statut            = $statut
+            code              = $null
+            redirection       = $null
+            detail            = $message
+            statut_web        = $webStatus
+        }
     }
+    finally {
+        # Liberer la connexion : sans Close(), elle reste ouverte jusqu'au
+        # ramasse-miettes et peut bloquer les requetes suivantes.
+        if ($response) { try { $response.Close() } catch { } }
+    }
+}
+
+# Toute erreur non rattrapee sort avec le code 2, afin de ne jamais etre
+# confondue avec « mesure faite, aucun hote ne repond » (code 1).
+trap {
+    Write-Host ''
+    Write-Host "Echec du script : $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host 'Aucune mesure produite (code 2). Ne pas en conclure que Jit est inaccessible.' -ForegroundColor Red
+    exit 2
 }
 
 $startedAt = (Get-Date).ToUniversalTime()
@@ -163,15 +285,23 @@ $reachable = @($measures | Where-Object { $_.joignable })
 # dans la zone. Sans cette etape, un NXDOMAIN local ne prouve rien.
 $controleResolveurPublic = foreach ($hostName in $Hosts) {
     try {
-        $dohUri = "https://1.1.1.1/dns-query?name=$hostName&type=A"
+        # Nom encode : un nom d'hote inattendu ne doit pas alterer l'URL.
+        $nomEncode = [uri]::EscapeDataString($hostName)
+        $dohUri = "https://1.1.1.1/dns-query?name=$nomEncode&type=A"
         $doh = Invoke-RestMethod -Uri $dohUri -Headers @{ accept = 'application/dns-json' } `
             -TimeoutSec $TimeoutSeconds -ErrorAction Stop
         # Status 0 = succes, 3 = NXDOMAIN (RFC 1035). Une reponse porte
         # « Answer » ou « Authority », jamais les deux : sous Set-StrictMode,
         # il faut tester la presence de la propriete avant de la lire.
+        # type 1 = A, 5 = CNAME, 28 = AAAA. Sans ce filtre, la cible d'un CNAME
+        # serait listee comme une adresse, ce que le resolveur local ne fait pas :
+        # les deux colonnes du rapport ne seraient plus comparables.
         $adresses = @()
+        $alias = @()
         if ($doh.PSObject.Properties['Answer']) {
-            $adresses = @($doh.Answer | Where-Object { $_.data } | ForEach-Object { $_.data })
+            $reponses = @($doh.Answer | Where-Object { $_.data })
+            $adresses = @($reponses | Where-Object { $_.type -eq 1 -or $_.type -eq 28 } | ForEach-Object { $_.data })
+            $alias = @($reponses | Where-Object { $_.type -eq 5 } | ForEach-Object { $_.data })
         }
         $autorite = @()
         if ($doh.PSObject.Properties['Authority']) {
@@ -182,6 +312,7 @@ $controleResolveurPublic = foreach ($hostName in $Hosts) {
             statut_code  = $doh.Status
             statut       = switch ([int]$doh.Status) { 0 { 'resolu' } 3 { 'nxdomain' } default { "code-$($doh.Status)" } }
             adresses     = $adresses
+            alias        = $alias
             autorite     = $autorite
         }
     }
@@ -269,6 +400,11 @@ Write-Host ''
 Write-Host $report.synthese.constat
 Write-Host "Rapport : $outputPath"
 
+# Codes de retour, distincts a dessein :
+#   0 = au moins un hote repond ;
+#   1 = mesure faite, aucun hote ne repond (resultat valide, pas une panne) ;
+#   2 = le script n'a pas pu produire de mesure (voir le piege ci-dessous).
+# Sans cette distinction, un plantage serait lu comme « Jit est inaccessible ».
 if ($reachable.Count -gt 0) {
     Write-Host ''
     Write-Host 'Jit repond : ne pas presenter Jit comme inaccessible sans revoir docs/jit/acces-bloque.md.' -ForegroundColor Yellow

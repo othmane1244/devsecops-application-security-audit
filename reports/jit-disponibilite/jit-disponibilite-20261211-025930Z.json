@@ -1,7 +1,7 @@
 {
     "outil":  "scripts/check-jit.ps1",
     "objet":  "Mesure de disponibilite des services Jit (DNS et HTTP)",
-    "horodatage":  "2026-12-11T02:54:10Z",
+    "horodatage":  "2026-12-11T02:59:30Z",
     "environnement":  {
                           "systeme":  "Microsoft Windows NT 10.0.22621.0",
                           "powershell":  "5.1.22621.4249",
@@ -28,13 +28,17 @@
                                                      "75.2.70.75",
                                                      "99.83.190.102"
                                                  ],
+                                    "alias":  [
+
+                                              ],
                                     "detail":  null
                                 },
                         "http":  {
                                      "statut":  "echec-tls",
                                      "code":  null,
                                      "redirection":  null,
-                                     "detail":  "La demande a été abandonnée : Impossible de créer un canal sécurisé SSL/TLS."
+                                     "detail":  "La demande a été abandonnée : Impossible de créer un canal sécurisé SSL/TLS.",
+                                     "statut_web":  "SecureChannelFailure"
                                  }
                     },
                     {
@@ -45,7 +49,11 @@
                                     "adresses":  [
 
                                                  ],
-                                    "detail":  "www.jit.io : Le nom DNS n’existe pas"
+                                    "alias":  [
+
+                                              ],
+                                    "detail":  "www.jit.io : Le nom DNS n’existe pas",
+                                    "code_erreur":  "DNS_ERROR_RCODE_NAME_ERROR,Microsoft.DnsClient.Commands.ResolveDnsName"
                                 },
                         "http":  {
                                      "statut":  "non-tente",
@@ -62,7 +70,11 @@
                                     "adresses":  [
 
                                                  ],
-                                    "detail":  "platform.jit.io : Le nom DNS n’existe pas"
+                                    "alias":  [
+
+                                              ],
+                                    "detail":  "platform.jit.io : Le nom DNS n’existe pas",
+                                    "code_erreur":  "DNS_ERROR_RCODE_NAME_ERROR,Microsoft.DnsClient.Commands.ResolveDnsName"
                                 },
                         "http":  {
                                      "statut":  "non-tente",
@@ -79,7 +91,11 @@
                                     "adresses":  [
 
                                                  ],
-                                    "detail":  "docs.jit.io : Le nom DNS n’existe pas"
+                                    "alias":  [
+
+                                              ],
+                                    "detail":  "docs.jit.io : Le nom DNS n’existe pas",
+                                    "code_erreur":  "DNS_ERROR_RCODE_NAME_ERROR,Microsoft.DnsClient.Commands.ResolveDnsName"
                                 },
                         "http":  {
                                      "statut":  "non-tente",
@@ -98,9 +114,12 @@
                                                             "statut_code":  0,
                                                             "statut":  "resolu",
                                                             "adresses":  [
-                                                                             "99.83.190.102",
-                                                                             "75.2.70.75"
+                                                                             "75.2.70.75",
+                                                                             "99.83.190.102"
                                                                          ],
+                                                            "alias":  [
+
+                                                                      ],
                                                             "autorite":  [
 
                                                                          ]
@@ -112,6 +131,9 @@
                                                             "adresses":  [
 
                                                                          ],
+                                                            "alias":  [
+
+                                                                      ],
                                                             "autorite":  [
                                                                              "pdns1.registrar-servers.com. hostmaster.registrar-servers.com. 1789881361 43200 3600 604800 3601"
                                                                          ]
@@ -123,6 +145,9 @@
                                                             "adresses":  [
 
                                                                          ],
+                                                            "alias":  [
+
+                                                                      ],
                                                             "autorite":  [
                                                                              "pdns1.registrar-servers.com. hostmaster.registrar-servers.com. 1789881361 43200 3600 604800 3601"
                                                                          ]
@@ -134,6 +159,9 @@
                                                             "adresses":  [
 
                                                                          ],
+                                                            "alias":  [
+
+                                                                      ],
                                                             "autorite":  [
                                                                              "pdns1.registrar-servers.com. hostmaster.registrar-servers.com. 1789881361 43200 3600 604800 3601"
                                                                          ]

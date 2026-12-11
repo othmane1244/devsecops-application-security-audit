@@ -48,10 +48,10 @@ qu'elle soit reproductible :
 [`scripts/check-jit.ps1`](../../scripts/check-jit.ps1). Il relève, pour
 chaque hôte, la résolution DNS puis la réponse HTTP, et contre-vérifie le
 DNS auprès d'un résolveur public. Preuve brute :
-[`reports/jit-disponibilite/jit-disponibilite-20261211-025410Z.json`](../../reports/jit-disponibilite/jit-disponibilite-20261211-025410Z.json).
+[`reports/jit-disponibilite/jit-disponibilite-20261211-025930Z.json`](../../reports/jit-disponibilite/jit-disponibilite-20261211-025930Z.json).
 
 Environnement : Windows 10.0.22621, PowerShell 5.1, résolveur local
-`10.192.91.110`. Horodatage : `2026-12-11T02:54:10Z`.
+`10.192.91.110`. Horodatage : `2026-12-11T02:59:30Z`.
 
 | Hôte | DNS local | DNS Cloudflare `1.1.1.1` | HTTP |
 |---|---|---|---|
