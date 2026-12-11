@@ -1,0 +1,87 @@
+# Échéance des exceptions Trivy — contrôle d'anticipation.
+#
+# À DÉPLOYER DANS LE FORK othmane1244/juice-shop, branche audit/corrections,
+# sous .github/workflows/exceptions-expirees.yml (voir docs/contre-audit.md).
+# Ce fichier est conservé ici parce que le dépôt d'audit ne contient pas de
+# .trivyignore.yaml : il n'a rien à vérifier.
+#
+# Pourquoi ce contrôle, alors que Trivy applique déjà les dates ?
+# Parce qu'une exception expirée fait échouer le contrôle bloquant SANS
+# PRÉAVIS, le jour même (vérifié avec Trivy 0.76.0 : date future => code 0,
+# date passée => code 1). Ce workflow prévient 30 jours avant, et refuse une
+# exception sans motif ou mal datée.
+#
+# Les actions sont épinglées par SHA de commit (tag indiqué en commentaire).
+name: Échéance des exceptions
+
+on:
+  pull_request:
+  push:
+    branches: [audit/corrections]
+  schedule:
+    # Tous les lundis à 6 h UTC : l'échéance doit être vue même sans activité
+    # sur le dépôt. Un risque accepté qu'on oublie reste un risque.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  echeances:
+    name: Exceptions motivées, datées et en cours de validité
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "20"
+
+      # Le script vient du dépôt d'audit : on le récupère à une révision
+      # précise plutôt que de le dupliquer, pour éviter deux versions qui
+      # divergent.
+      - name: Récupérer le script de vérification
+        env:
+          DEPOT_AUDIT: othmane1244/devsecops-application-security-audit
+          # À FIGER : remplacer « main » par le SHA du commit qui introduit le
+          # script, afin que ce contrôle soit reproductible.
+          REVISION: main
+        run: |
+          curl -sSfL \
+            "https://raw.githubusercontent.com/${DEPOT_AUDIT}/${REVISION}/scripts/verifier-exceptions.mjs" \
+            -o verifier-exceptions.mjs
+
+      # Codes de retour du script :
+      #   0 = tout est valide            -> succès
+      #   2 = échéance proche / sans date -> avertissement, le job reste vert
+      #   1 = expirée ou mal formée       -> échec
+      - name: Vérifier les échéances
+        run: |
+          set +e
+          node verifier-exceptions.mjs .trivyignore.yaml 30 | tee rapport.txt
+          code=${PIPESTATUS[0]}
+          set -e
+
+          {
+            echo "## Échéance des exceptions Trivy"
+            echo ""
+            echo '```'
+            cat rapport.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          case "$code" in
+            0) echo "::notice::Toutes les exceptions sont valides." ;;
+            2) echo "::warning::Des exceptions arrivent à échéance ou n'ont pas de date. Les revoir avant qu'elles n'expirent : voir docs/contre-audit.md, « Procédure de revue »." ;;
+            *) echo "::error::Exception expirée ou mal formée. Corriger la vulnérabilité, ou prolonger l'exception avec un motif daté."; exit 1 ;;
+          esac
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: echeance-exceptions
+          path: rapport.txt

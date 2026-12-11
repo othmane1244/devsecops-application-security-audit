@@ -282,6 +282,78 @@ Toutes les exceptions expirent le **31 décembre 2026** : la CI échoue alors
 et chaque entrée doit être corrigée ou prolongée avec un motif daté. Les
 risques sans correctif ci-dessus sont réexaminés à la même date.
 
+#### Ce que fait Trivy à l'échéance — vérifié, pas supposé
+
+Le comportement a été mesuré avec **la version employée par l'audit**
+(Trivy 0.76.0, image épinglée par le digest
+`sha256:2416d1f7…`), sur un cas de test minimal contenant
+`lodash@4.17.15` et 4 détections HIGH :
+
+| Date de l'exception | Détections restantes | Code de retour |
+|---|---:|---:|
+| `expired_at: 2027-12-31` (future) | 0 | **0** |
+| `expired_at: 2026-01-01` (passée) | 4 | **1** |
+
+Une exception expirée **cesse d'être appliquée** : la détection réapparaît et
+l'étape bloquante, qui utilise `--exit-code 1`, échoue. Le blocage au
+1ᵉʳ janvier 2027 est donc **automatique**, il ne dépend d'aucune action.
+
+C'est l'effet recherché, mais il survient **sans préavis**, le jour même.
+D'où le contrôle d'anticipation ci-dessous.
+
+#### Contrôle d'anticipation en CI
+
+[`scripts/verifier-exceptions.mjs`](../scripts/verifier-exceptions.mjs) lit le
+fichier d'exceptions et distingue trois états :
+
+| Code | État | Effet en CI |
+|---:|---|---|
+| **0** | Toutes valides, hors fenêtre d'alerte | Succès |
+| **2** | Au moins une expire sous 30 jours, ou n'a pas de date | **Avertissement** |
+| **1** | Au moins une est **expirée** ou mal formée | **Échec** |
+
+Il vérifie aussi que chaque entrée porte un **motif** (`statement`) et une
+**date bien formée** : une exception sans motif est un risque accepté sans
+justification, ce que le critère « Exceptions » du plan interdit
+([annexe](annexe-criteres-livraison.md)).
+
+Le workflow correspondant est [`docs/ci/exceptions-expirees.yml`](ci/exceptions-expirees.yml),
+**à déployer dans le fork** sous `.github/workflows/`. Il s'exécute sur chaque
+pull request, sur `audit/corrections`, et **chaque lundi** : une échéance doit
+être vue même si personne ne touche au dépôt.
+
+Résultat au 11 décembre 2026 : **28 exceptions à 20 jours de l'échéance**, et
+**1 entrée sans date** (`private-key`, section `secrets`). Trivy accepte
+`expired_at` pour la section `secrets` également — vérifié avec 0.76.0 —,
+donc cette absence est un manque à combler, pas une limite de l'outil.
+
+#### Procédure de revue au 31 décembre 2026
+
+| Question | Réponse |
+|---|---|
+| **Qui ?** | Le responsable de l'audit, qui a accepté la ligne de base le 4 novembre 2026. **À FOURNIR PAR L'ÉQUIPE** : nommer la personne dans le dépôt. |
+| **Quand ?** | Au plus tard le 31 décembre 2026. L'avertissement de CI se déclenche dès le 1ᵉʳ décembre (fenêtre de 30 jours). |
+| **Sur quoi ?** | Les 28 exceptions de `.trivyignore.yaml`, plus les 3 CRITICAL sans correctif et l'entrée `private-key`. |
+
+Pour **chaque** exception, l'une de ces quatre issues, et une seule :
+
+1. **Corriger** — un correctif est paru depuis : mettre à jour la dépendance
+   et **supprimer** l'entrée.
+2. **Prolonger** — le risque est inchangé et toujours accepté : nouvelle date,
+   **nouveau motif daté** expliquant pourquoi la correction n'a pas eu lieu.
+   Une prolongation sans motif neuf n'est pas une décision, c'est un report.
+3. **Requalifier** — l'analyse a changé (exposition nouvelle, atteignabilité
+   démontrée) : retirer l'exception et traiter la vulnérabilité en P1.
+4. **Documenter l'absence définitive de correctif** — cas de MarsDB :
+   l'exception ne peut pas être levée, la décision relève alors de la
+   **livraison**, pas de la CI.
+
+**Si rien n'est fait :** le 1ᵉʳ janvier 2027, les 28 exceptions cessent d'être
+appliquées ; les deux étapes bloquantes d'« Audit Trivy » échouent ; **toute
+pull request devient infusionnable** tant que la revue n'a pas eu lieu. C'est
+le comportement voulu — l'oubli est bruyant plutôt que silencieux —, et il est
+démontré par la mesure du tableau ci-dessus.
+
 ## 8. Limites et risques résiduels
 
 - **Défis Juice Shop désactivés** : « Unsigned JWT » et « Forged Signed JWT »
