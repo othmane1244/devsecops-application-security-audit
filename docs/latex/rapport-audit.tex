@@ -1,0 +1,574 @@
+% ============================================================================
+%  Rapport d'audit de sécurité applicative - OWASP Juice Shop v20.3.0
+%  Compilation : pdflatex rapport-audit.tex (deux fois, pour la table des matières)
+%           ou : latexmk -pdf rapport-audit.tex
+%  Source Markdown équivalente : docs/rapport-audit.md
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+%  Champs à modifier
+% ---------------------------------------------------------------------------
+\newcommand{\equipe}{OTHMANE ALIOUALI \& AIT KARROUM YOUSSEF}
+\newcommand{\auditeurA}{OTHMANE ALIOUALI}
+\newcommand{\auditeurB}{AIT KARROUM YOUSSEF}
+\newcommand{\responsable}{\textit{À désigner}}
+\newcommand{\commanditaire}{Professeur du module \textit{Compliance et Gouvernance}, S5 IACS, ENSA Béni Mellal}
+\newcommand{\reference}{RAP-AUDIT-JS-2026-01}
+\newcommand{\versiondoc}{1.0}
+\newcommand{\datedoc}{11 décembre 2026}
+\newcommand{\depot}{https://github.com/othmane1244/devsecops-application-security-audit/blob/main}
+\newcommand{\fork}{https://github.com/othmane1244/juice-shop}
+
+% ---------------------------------------------------------------------------
+%  Paquets
+% ---------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+% Pas d'espace ajoutée devant « : » quand il n'y en a pas dans la source
+% (A02:2021, ISO/IEC 27001:2022) ; « Contexte : » garde son espace.
+\frenchsetup{AutoSpacePunctuation=false}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{array,longtable,booktabs}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{bleu}{RGB}{0,63,125}
+\definecolor{crit}{RGB}{192,0,0}
+\definecolor{elev}{RGB}{230,115,0}
+\definecolor{moy}{RGB}{204,170,0}
+\definecolor{faib}{RGB}{56,142,60}
+\definecolor{gristab}{RGB}{238,242,247}
+
+\hypersetup{colorlinks=true,linkcolor=bleu,urlcolor=bleu}
+
+% Code en ligne, sans les espaces automatiques de babel-french (« alg: none »)
+\newcommand{\code}[1]{\texttt{\NoAutoSpacing #1}}
+% Lien vers un fichier du dépôt d'audit
+\newcommand{\preuve}[2]{\href{\depot/#1}{#2}}
+
+% Étiquettes de criticité
+\newcommand{\Crit}{\textbf{\textcolor{crit}{Critique}}}
+\newcommand{\Elev}{\textbf{\textcolor{elev}{Élevée}}}
+\newcommand{\Moy}{\textbf{\textcolor{moy}{Moyenne}}}
+\newcommand{\Faib}{\textbf{\textcolor{faib}{Faible}}}
+\newcommand{\cC}{\cellcolor{crit!25}}
+\newcommand{\cE}{\cellcolor{elev!25}}
+\newcommand{\cM}{\cellcolor{moy!25}}
+\newcommand{\cF}{\cellcolor{faib!25}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rapport d'audit -- OWASP Juice Shop v20.3.0}
+\fancyhead[R]{\small \reference{} -- v\versiondoc}
+\fancyfoot[L]{\small Diffusion restreinte}
+\fancyfoot[R]{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Encadré simple pour les fiches de constat
+\newenvironment{fiche}{\par\noindent\begin{longtable}{@{}L{3.6cm}L{12.6cm}@{}}\toprule}{\bottomrule\end{longtable}}
+
+\begin{document}
+
+% ===========================================================================
+%  Page de garde
+% ===========================================================================
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\color{bleu}\rule{\linewidth}{1.5pt}}\\[0.6cm]
+{\Huge\bfseries Rapport d'audit de sécurité applicative\par}
+\vspace{0.4cm}
+{\LARGE OWASP Juice Shop \code{v20.3.0}\par}
+\vspace{0.3cm}
+{\large Trivy, plan Jit reproduit, contre-audit et décision de livraison\par}
+{\color{bleu}\rule{\linewidth}{1.5pt}}\\[1.2cm]
+
+{\large\bfseries \equipe\par}
+\vspace{1.2cm}
+
+\begin{tabular}{@{}L{4.2cm}L{10.5cm}@{}}
+\toprule
+Référence & \reference \\
+Version & \versiondoc{} -- \datedoc \\
+Classification & Diffusion restreinte (décret 2-21-406, art.~13). L'application auditée est publique ; la restriction porte sur le dossier d'audit. Aucune valeur de secret ni de clé n'y figure. \\
+Commanditaire & \commanditaire \\
+Prestataire & Binôme d'audit : \equipe \\
+Audité & OWASP Juice Shop \code{v20.3.0}, image \code{bkimminich/juice-shop@sha256:cea5a4af...bf27}, et le fork \href{\fork}{\code{othmane1244/juice-shop}} \\
+Période d'audit & 18 octobre -- 6 novembre 2026 ; compléments documentaires jusqu'au 11 décembre 2026 \\
+Type et mode & Audit interne (1\textsuperscript{re} partie), boîte blanche \\
+Domaines (annexe 2) & 3. Configuration ; 4. Code source ; 5. Tests d'intrusion (limités à l'authentification JWT) \\
+\bottomrule
+\end{tabular}
+
+\vfill
+{\small Module Compliance et Gouvernance -- ENSA Béni Mellal\par}
+\end{titlepage}
+
+% ===========================================================================
+\section*{Historique des versions}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Version & Date & Objet \\
+\midrule
+1.0 & 11 décembre 2026 & Rapport consolidé à partir du dossier d'audit \\
+\bottomrule
+\end{tabular}
+
+\section*{Comment lire ce rapport selon votre profil}
+\begin{tabular}{@{}L{6cm}L{7.5cm}l@{}}
+\toprule
+Profil & Sections & Temps \\
+\midrule
+Direction, commanditaire non technique & \ref{sec:synthese} (synthèse), \ref{sec:conclusion} (conclusion) & 5 min \\
+RSSI, responsable conformité & \ref{sec:synthese}, \ref{sec:tableau}, \ref{sec:cadre}, \ref{sec:reserves}, \ref{sec:conclusion}, \ref{sec:plan} & 20 min \\
+Auditeur, évaluateur technique & Tout le rapport, puis les preuves de l'annexe~\ref{ann:preuves} & 1 h \\
+Développeur chargé des corrections & \ref{sec:tableau}, \ref{sec:constats}, \ref{sec:resultats}, \ref{sec:plan} & 30 min \\
+\bottomrule
+\end{tabular}
+
+\tableofcontents
+\newpage
+
+% ===========================================================================
+\section{Synthèse pour les non-experts}\label{sec:synthese}
+
+\paragraph{Contexte.} OWASP Juice Shop est une boutique en ligne de démonstration, conçue volontairement vulnérable pour l'entraînement. L'audit vérifie si elle pourrait être mise en service, conformément à l'article~4 de la loi 05-20 (audit avant mise en exploitation).
+
+\paragraph{Périmètre.} L'application et ses composants : bibliothèques, code, configuration, image Docker et chaîne de livraison. L'organisation, l'infrastructure d'hébergement et la journalisation ne sont pas couvertes.
+
+\paragraph{Vulnérabilités critiques.}
+\begin{itemize}
+  \item \textbf{Trois failles de l'authentification}, démontrées : n'importe qui pouvait fabriquer un jeton de connexion valide et se faire passer pour n'importe quel utilisateur. \textbf{Elles sont corrigées et la correction est vérifiée.}
+  \item \textbf{Des failles volontaires et non corrigeables} : lecture de la base de données sans compte (injections SQL), exécution de code, accès à des répertoires de clés et de journaux. Elles sont la raison d'être de l'application.
+\end{itemize}
+
+\paragraph{Mesures.} Les dépendances d'authentification ont été remplacées, la clé de signature retirée du code et une expiration imposée aux jetons. Toute modification qui réintroduirait une faille connue est désormais \textbf{refusée automatiquement} ; ce blocage a été démontré en conditions réelles.
+
+\paragraph{Appréciation du niveau de sécurité.}
+
+\begin{longtable}{@{}L{4.5cm}L{2.8cm}L{8.6cm}@{}}
+\toprule
+Usage & Niveau & Décision \\
+\midrule
+Mise en service réelle (Internet, vrais clients) & \textcolor{crit}{\textbf{Insuffisant}} & \textbf{Livraison refusée.} Les données personnelles seraient exposées (loi 09-08). Ce refus est structurel : corriger ces failles reviendrait à changer d'application. \\
+Terrain d'entraînement isolé, données fictives & \textcolor{faib}{\textbf{Adapté}} & \textbf{Acceptée sous conditions} (section~\ref{sec:conclusion}). \\
+\bottomrule
+\end{longtable}
+
+% ===========================================================================
+\section{Tableau synthétique}\label{sec:tableau}
+
+\subsection{Vulnérabilités, classées par criticité}
+
+Échelle de cotation : section~\ref{sec:echelle}. État après corrections.
+
+{\small
+\begin{longtable}{@{}l L{5.4cm} l L{2.4cm} l L{2.6cm}@{}}
+\toprule
+ID & Vulnérabilité & Impact & Difficulté & Criticité & Statut \\
+\midrule
+\endhead
+F-002 & Clé privée de signature JWT codée en dur & Critique & Très faible & \Crit & \textbf{Corrigée, vérifiée} \\
+F-001 & Confusion d'algorithme JWT (\code{alg: none}, HS256) & Critique & Très faible & \Crit & \textbf{Corrigée, vérifiée} \\
+F-003 & Jetons JWT sans expiration & Élevé & Faible & \Elev & \textbf{Corrigée, vérifiée} \\
+R-01 & Injections SQL à la connexion et à la recherche & Critique & Très faible & \Crit & Acceptée (défi volontaire) \\
+R-02 & \code{eval} sur le profil utilisateur & Critique & Faible & \Crit & Acceptée (défi volontaire) \\
+R-03 & Listage de \code{/encryptionkeys}, \code{/ftp}, \code{/support/logs} & Élevé & Très faible & \Crit & Acceptée (défi volontaire) \\
+R-04 & MarsDB 0.6.11 : \code{\$where} passé à \code{Function}, aucun correctif & Critique & Moyenne & \Elev & Acceptée, sans correctif possible \\
+R-05 & \code{hbs} 4.3.1 : champ \code{layout} contrôlé (\code{POST /dataerasure}) & Élevé & Moyenne & \Elev & Acceptée (même chemin qu'un défi) \\
+R-06 & \code{body-parser} 1.20.8, CVE-2026-111181 & Moyen & Moyenne & \Moy & \textbf{À corriger} (1.20.9 disponible) \\
+R-07 & \code{decompress} 4.2.1, deux CRITICAL sans correctif & Élevé & Élevée & \Moy & Suivi manuel \\
+R-08 & Jetons valables 6~h, sans révocation ni expiration sur inactivité & Moyen & Élevée & \Faib & Résiduel \\
+R-09 & \code{file-type} 16.5.4, CVE-2026-31808 (déni de service) & Moyen & Moyenne & \Moy & \textbf{Corrigée, vérifiée} \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Mesures, classées par criticité puis par complexité}
+
+{\small
+\begin{longtable}{@{}L{8.2cm} l L{2.6cm} L{3.2cm}@{}}
+\toprule
+Mesure & Criticité & Complexité / coût & Statut \\
+\midrule
+\endhead
+Mettre à jour \code{express-jwt}, \code{jsonwebtoken}, \code{jws} ; n'accepter que RS256 (F-001, F-003) & \Crit & Moyenne & Fait \\
+Fournir la clé de signature à l'exécution (F-002) & \Crit & Moyenne & Fait \\
+CI Trivy bloquante et protection de branche & \Elev & Moyenne & Fait, démontré \\
+Mettre à jour \code{body-parser} vers 1.20.9 (R-06) & \Moy & \textbf{Faible} (< 1~h) & À faire avant le 31/12/2026 \\
+Revoir les 28 exceptions de la CI & \Elev & \textbf{Faible} & À faire avant le 31/12/2026 \\
+Fournir \code{JWT\_PRIVATE\_KEY\_FILE} en déploiement multi-instances & \Moy & Faible & Documenté \\
+Expiration sur inactivité et révocation des jetons (R-08) & \Faib & Moyenne & Si exposition réelle \\
+Requêtes paramétrées, suppression d'\code{eval} et des listages (R-01 à R-03) & \Crit & Moyenne & Sans objet (cible d'entraînement) \\
+Remplacer MarsDB (R-04) & \Elev & \textbf{Élevée} & Sans objet (cible d'entraînement) \\
+\bottomrule
+\end{longtable}
+}
+
+Plan d'actions complet, avec responsables et échéances : \preuve{docs/audit/plan-actions.md}{plan d'actions}.
+
+% ===========================================================================
+\section{Cadre de la mission}\label{sec:cadre}
+
+\subsection{Objectifs}
+\begin{enumerate}
+  \item Vérifier les résultats de Trivy et des contrôles du plan Jit sur une application conteneurisée.
+  \item Distinguer les détections des défauts réellement atteignables.
+  \item Corriger les défauts retenus et vérifier les corrections par un contre-audit.
+  \item Rendre une décision de livraison argumentée.
+\end{enumerate}
+
+\subsection{Périmètre}
+
+\begin{longtable}{@{}L{8cm}L{8cm}@{}}
+\toprule
+Inclus & Exclu \\
+\midrule
+Image \code{v20.3.0} linux/amd64 (24 couches) : paquets npm et Debian, secrets, configurations & Infrastructure réelle, réseau, postes de travail \\
+Dépôt du fork : sources, lockfile, Dockerfile, IaC, workflows & Tests d'intrusion complets (OWASP WSTG) \\
+Authentification JWT, CI et protection de branche & Organisation, sécurité physique, continuité, journalisation \\
+\bottomrule
+\end{longtable}
+
+Environnement : Windows, Docker Desktop, WSL~2 ; instances \textbf{locales} (\code{127.0.0.1}), données fictives. Aucun système tiers n'a été testé (loi 07-03).
+
+\subsection{Critères d'audit}
+
+Quatre critères de livraison, fixés \textbf{avant les scans} dans le plan du 18 octobre 2026 (\preuve{docs/annexe-criteres-livraison.md}{annexe des critères}) :
+
+\begin{longtable}{@{}L{4.5cm}L{11.5cm}@{}}
+\toprule
+Critère & Condition \\
+\midrule
+Validité de l'audit & Tous les contrôles obligatoires terminés et rattachés à la bonne version \\
+Défauts bloquants & Aucun défaut confirmé bloquant sans traitement autorisé \\
+Fonctionnement & Le parcours vérifié fonctionne après modification \\
+Exceptions & Motif, responsable, périmètre et échéance pour chacune \\
+\bottomrule
+\end{longtable}
+
+Référentiels : loi 05-20, décret 2-21-406, DNSSI 2023 (\preuve{docs/cadre-reglementaire.md}{cadre réglementaire}) ; CWE, OWASP Top 10 2021, ASVS 4.0.3, ISO/IEC 27001:2022, NIST SSDF (\preuve{docs/conformite.md}{matrice de conformité}) ; ISO 19011 pour la démarche (\preuve{docs/audit/note-de-cadrage.md}{note de cadrage}) ; NIST SP 800-115 pour l'examen technique.
+
+% ===========================================================================
+\section{Méthodologie}
+
+\subsection{Outils}
+
+Tous les outils sont figés par version ou par digest d'image.
+
+\begin{longtable}{@{}L{6.2cm}L{6.3cm}L{3.4cm}@{}}
+\toprule
+Contrôle & Outil & Version \\
+\midrule
+Vulnérabilités, SBOM, secrets, configurations (image) & Trivy & 0.76.0 \\
+SAST & Semgrep (\code{p/javascript}, \code{p/typescript}, \code{p/owasp-top-ten}) & 1.183.0 \\
+SCA (lockfiles) & OSV-Scanner & v2.7.0 \\
+Secrets (dépôt) & Gitleaks & v8.30.1 \\
+IaC & KICS & v2.2.0 \\
+Tests JWT et parcours fonctionnel & \code{scripts/contre-audit-jwt.mjs} (équipe) & -- \\
+\bottomrule
+\end{longtable}
+
+Les quatre derniers outils reproduisent le plan « Minimal Viable Security » de Jit, la plateforme Jit étant inaccessible (réserve n°~1, section~\ref{sec:reserves}).
+
+\subsection{Démarche}
+\begin{enumerate}
+  \item \textbf{Scan} de l'image figée par digest (20 octobre 2026), SBOM, secrets et configurations (29 octobre).
+  \item \textbf{Triage manuel} de chaque détection : vérification de l'usage réel du composant dans le code avant toute conclusion (fiches 01 à 22).
+  \item \textbf{Constats} : seuls les défauts confirmés par le code et l'image deviennent des constats (F-001 à F-003).
+  \item \textbf{Corrections} dans le fork, branche \code{audit/corrections}.
+  \item \textbf{Contre-audit} à périmètre constant : même base Trivy, attaques JWT rejouées, tests de non-régression.
+  \item \textbf{Contrôle préventif} : CI Trivy bloquante, protection de branche, démonstration d'un refus de fusion.
+  \item \textbf{Décision de livraison} confrontée aux critères fixés au départ.
+\end{enumerate}
+
+Principe d'interprétation : \textit{une détection ne prouve pas l'exploitabilité ; l'absence d'alerte ne prouve pas la sécurité ; une exclusion n'est pas une correction.}
+
+\subsection{Échelle de cotation}\label{sec:echelle}
+
+\textbf{Impact} : Critique (compromission de tous les comptes ou de la base, exécution de code) ; Élevé (compromission partielle, fuite de secrets) ; Moyen (déni de service, fuite limitée) ; Faible.
+
+\textbf{Difficulté d'exploitation} : Très faible (une requête, sans compte) ; Faible (compte standard ou outil public) ; Moyenne (prérequis de configuration ou d'état) ; Élevée (prérequis non observés).
+
+\textbf{Criticité} = croisement des deux :
+
+\begin{center}
+\begin{tabular}{@{}l|cccc@{}}
+\toprule
+\textbf{Impact $\backslash$ Difficulté} & Très faible & Faible & Moyenne & Élevée \\
+\midrule
+\textbf{Critique} & \cC Critique & \cC Critique & \cE Élevée & \cM Moyenne \\
+\textbf{Élevé}    & \cC Critique & \cE Élevée   & \cE Élevée & \cM Moyenne \\
+\textbf{Moyen}    & \cE Élevée   & \cM Moyenne  & \cM Moyenne & \cF Faible \\
+\textbf{Faible}   & \cM Moyenne  & \cF Faible   & \cF Faible & \cF Faible \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La sévérité Trivy (CVSS de l'avis) est conservée dans les rapports mais ne fixe pas seule la criticité : elle ignore si le code vulnérable est atteint.
+
+\subsection{Déroulement des tests d'intrusion}
+
+Tests limités à l'authentification, en boîte blanche, sur instance locale, avant et après correction, sur la route protégée \code{/rest/basket/1} :
+
+\begin{longtable}{@{}L{7.8cm}L{4cm}L{4cm}@{}}
+\toprule
+Test & Avant & Après \\
+\midrule
+Jeton \code{alg: none} & Accepté (HTTP 200) & Refusé (401) \\
+Jeton HS256 signé avec la clé publique & Accepté (200) & Refusé (401) \\
+Jeton RS256 forgé avec l'ancienne clé codée en dur & Accepté (200) & Refusé (401) \\
+Jeton expiré & Pas d'expiration émise & Refusé (401) \\
+Parcours fonctionnel (connexion, \code{whoami}, panier, envoi d'image) & -- & Identique \\
+\textbf{Bilan du script} & 4/9 contrôles réussis & \textbf{9/9} \\
+\bottomrule
+\end{longtable}
+
+% ===========================================================================
+\section{Analyse détaillée des constats}\label{sec:constats}
+
+\subsection{F-002 -- Clé privée de signature JWT codée en dur}
+\begin{fiche}
+Criticité & \Crit{} (impact critique, difficulté très faible) \\
+Référentiels & CWE-321, CWE-798 ; OWASP A02:2021 ; ASVS V6.4.1, V6.4.2 ; DNSSI CRYPTO-MES-GESTCLE \\
+Description & Une clé privée RSA 1024 bits est écrite dans \code{lib/insecurity.ts:21} (et sa copie compilée \code{build/lib/insecurity.js:55}). Elle forme une paire avec \code{encryptionkeys/jwt.pub}, vérification cryptographique du 4 novembre 2026 (\code{scripts/keycheck.py}). Toutes les signatures de jetons utilisent cette clé. \\
+Preuves & Trivy secrets S-01/S-02 ; Gitleaks et Semgrep (\code{hardcoded-jwt-secret}) sur la même ligne ; jeton forgé accepté avant correction \\
+Impact & Quiconque lit le code public peut signer un jeton pour n'importe quel utilisateur ou rôle. \\
+Recommandation appliquée & Clé lue depuis \code{JWT\_PRIVATE\_KEY} / \code{JWT\_PRIVATE\_KEY\_FILE}, sinon paire RSA-2048 éphémère ; secret \code{deluxeToken} séparé \\
+Vérification & Jeton forgé avec l'ancienne clé : \textbf{401} ; clé absente des scans Trivy, Gitleaks et Semgrep de la version corrigée \\
+Fiche & \preuve{docs/findings/F-002-cle-privee-jwt-codee-en-dur.md}{F-002} \\
+\end{fiche}
+
+\subsection{F-001 -- Confusion d'algorithme JWT}
+\begin{fiche}
+Criticité & \Crit \\
+Référentiels & CVE-2015-9235 ; CWE-347 ; OWASP A02:2021, A07:2021 ; ASVS V3.5.3 ; DNSSI ACC-SYS/APP \\
+Description & \code{express-jwt} 0.1.3 embarque \code{jsonwebtoken} 0.1.0 (et la racine utilise 0.4.0). Le vérificateur ne fixe aucune liste d'algorithmes : un jeton peut annoncer \code{alg: none} ou HS256 avec la clé publique comme secret HMAC. \\
+Preuves & Trivy CRITICAL sur les deux copies ; lecture du code des vérificateurs ; jetons forgés \textbf{acceptés (200)} dans l'image d'origine \\
+Impact & Contournement complet de l'authentification sur les routes protégées. \\
+Recommandation appliquée & \code{express-jwt} 8.5.1, \code{jsonwebtoken} 9.0.3, \code{jws} 4.0.1 ; \code{algorithms: ['RS256']} dans chaque vérificateur \\
+Vérification & Jetons forgés : \textbf{401} ; CVE absente du scan de l'image corrigée \\
+Fiche & \preuve{docs/findings/F-001-jwt-algorithm-confusion.md}{F-001} \\
+\end{fiche}
+
+\subsection{F-003 -- Jetons sans expiration}
+\begin{fiche}
+Criticité & \Elev{} (impact élevé, difficulté faible : il suffit d'avoir obtenu un jeton) \\
+Référentiels & CWE-613 ; OWASP A07:2021 ; ASVS V3.3.1 \\
+Description & \code{authorize()} passe \code{expiresIn: '6h'}, mais \code{jsonwebtoken} 0.4.0 ignore cette option : aucun champ \code{exp} n'est émis. \\
+Impact & Un jeton volé reste valable indéfiniment. \\
+Recommandation appliquée & \code{jsonwebtoken} 9, qui applique \code{expiresIn} \\
+Vérification & \code{exp - iat = 6 h} ; jeton expiré refusé (401), jeton valide accepté (200) \\
+Limite & ASVS V3.3.2 (30 min d'inactivité au niveau 2) n'est pas satisfaite ; pas de révocation (R-08) \\
+Fiche & \preuve{docs/findings/F-003-jetons-sans-expiration.md}{F-003} \\
+\end{fiche}
+
+\subsection{Risques résiduels R-01 à R-09}
+
+Les justifications détaillées (chemin d'accès, prérequis, niveau de confiance) figurent dans la \preuve{docs/analysis/21-synthese-des-risques.md}{synthèse des risques}, la \preuve{docs/decision-livraison.md}{décision de livraison} (§~4) et les fiches \preuve{docs/analysis/05-archives.md}{05}, \preuve{docs/analysis/06-handlebars.md}{06}, \preuve{docs/analysis/07-marsdb.md}{07}, \preuve{docs/analysis/13-file-type.md}{13} et \preuve{docs/analysis/22-nouvelles-detections.md}{22}. Leurs rattachements aux référentiels sont dans la \preuve{docs/conformite.md}{matrice de conformité} (§~2).
+
+% ===========================================================================
+\section{Résultats par contrôle}\label{sec:resultats}
+
+\subsection{Vulnérabilités de l'image (Trivy)}
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Scan & Total & CRITICAL & HIGH & MEDIUM & LOW & Autre \\
+\midrule
+Initial, 20 octobre 2026 & 98 & 11 & 27 & 49 & 11 & -- \\
+Même image, base du 4 novembre & 124 & 11 & 32 & 69 & 11 & 1 UNKNOWN \\
+Image corrigée, même base & \textbf{105} & 9 & 22 & 62 & 11 & 1 UNKNOWN \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les 98 détections portent sur 29 installations (6 paquets Debian, 23 installations Node.js) et 84 identifiants canoniques une fois les alias rapprochés. Elles ont \textbf{toutes} été triées à la main (\preuve{docs/analysis/20-bilan-scan-initial.md}{bilan du scan initial}). L'écart 98 $\rightarrow$ 124 vient de la seule mise à jour de la base Trivy ; entre 124 et 105, les 19 détections supprimées le sont \textbf{toutes par les corrections}, aucune n'est ajoutée (\preuve{docs/contre-audit.md}{contre-audit}, §~4--5).
+
+\subsection{SBOM}
+CycloneDX 1.7, 733 composants, validé contre le schéma officiel (0 erreur) (\preuve{docs/sbom/README.md}{SBOM}).
+
+\subsection{Secrets}
+Image : 5 détections (3 \code{private-key}, dont 2 pour la même clé F-002 ; 2 jetons dans des tests). Dépôt d'audit : 0. Valeurs jamais publiées (\preuve{docs/secrets/rapport-partageable.md}{secrets}).
+
+\subsection{Mauvaises configurations}
+66 constats Trivy (16 CRITICAL, 16 HIGH, 4 MEDIUM, 30 LOW), dont \textbf{48 dans des exemples Terraform pédagogiques} et 18 dans \code{infrastructure/}. Ils ne prouvent aucun déploiement (\preuve{docs/misconfigurations/rapport-partageable.md}{configurations}).
+
+\subsection{Plan Jit reproduit}
+
+\noindent\begin{tabular}{@{}L{3.6cm}rrL{8.2cm}@{}}
+\toprule
+Contrôle & Référence & Corrigé & Apport \\
+\midrule
+SAST Semgrep & 43 & 46 & Injections SQL, \code{eval}, lectures de fichiers : invisibles pour Trivy \\
+SCA OSV-Scanner & 0 & 67 & Aucun lockfile sur la référence ; 59 avis communs avec Trivy \\
+Secrets Gitleaks & 69 & 66 & Clé F-002 disparue \\
+IaC KICS & 219 & 219 & Docker Compose et OpenAPI, hors du périmètre Trivy \\
+Dockerfile Trivy & 7 & 5 & \code{HEALTHCHECK} et tag figé corrigés \\
+\bottomrule
+\end{tabular}
+
+\medskip
+
+Détail : \preuve{docs/jit/comparaison-trivy-plan-jit.md}{comparaison Trivy / plan Jit reproduit}.
+
+% ===========================================================================
+\section{Contre-audit et contrôle préventif}
+\begin{itemize}
+  \item \textbf{Non-régression} : \code{tsc} et ESLint sans erreur ; tests serveur \textbf{417/417}, tests d'intégration \textbf{545/545}. Les 7 tests qui attendaient le succès des attaques JWT ont été inversés.
+  \item \textbf{CI} : le workflow « Audit Trivy » bloque toute nouvelle vulnérabilité CRITICAL/HIGH corrigeable. Ligne de base : 28 exceptions, chacune avec motif, périmètre et échéance au 31 décembre 2026.
+  \item \textbf{Démonstration (cas T06, 6 novembre 2026)} : une PR réintroduisant \code{jsonwebtoken} 0.4.0 fait échouer les deux contrôles obligatoires ; sa fusion est \textbf{refusée à un administrateur (HTTP 405)} (\preuve{docs/demonstration-blocage.md}{démonstration}).
+\end{itemize}
+
+% ===========================================================================
+\section{Réserves}\label{sec:reserves}
+\begin{enumerate}
+  \item \textbf{Jit non utilisé.} La plateforme est inaccessible : sous-domaines inexistants depuis novembre 2026 ; au 11 décembre 2026, \code{jit.io} résout mais refuse la connexion TLS. Son plan a été reproduit avec les outils qu'elle orchestrait, substitution validée oralement par le commanditaire le 6 novembre 2026 ; \textbf{la trace écrite reste à joindre}. Les fonctions propres à Jit (déduplication, priorisation, backlog) ne sont pas reproduites (\preuve{docs/jit/acces-bloque.md}{constat}).
+  \item \textbf{Tests d'intrusion partiels}, limités à l'authentification JWT. Les autres vulnérabilités applicatives sont connues par analyse statique et par la documentation des défis, pas par exploitation.
+  \item \textbf{Domaines non couverts} : organisationnel et physique, architecture, journalisation (OWASP A09, loi 05-20 art.~26), gestion des incidents.
+  \item \textbf{Indépendance limitée} : l'équipe audite et corrige son propre fork.
+  \item \textbf{Dépendance à la base de vulnérabilités} : les décomptes Trivy évoluent avec la base ; seules les comparaisons à base constante sont probantes.
+  \item \textbf{Qualification des auditeurs} inférieure aux exigences de la DGSSI (section~\ref{sec:equipe}).
+  \item \textbf{Note de cadrage et charte reconstituées a posteriori} (\preuve{docs/audit/note-de-cadrage.md}{note de cadrage}).
+\end{enumerate}
+
+% ===========================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+\noindent\begin{tabular}{@{}L{4.2cm}L{11.8cm}@{}}
+\toprule
+Critère & Résultat \\
+\midrule
+Validité de l'audit & \textbf{Satisfait} : contrôles terminés et rattachés aux bonnes images ; Jit par substitution validée (réserve 1) \\
+Défauts bloquants & \textbf{Satisfait} pour une cible d'entraînement ; \textbf{non satisfait} pour une exposition réelle \\
+Fonctionnement & \textbf{Satisfait} : parcours identique, 417/417 et 545/545 \\
+Exceptions & \textbf{Satisfait} : 28 exceptions motivées et datées \\
+\bottomrule
+\end{tabular}
+
+\paragraph{Verdict.}
+\begin{itemize}
+  \item \textbf{\textcolor{crit}{Exposition réelle : livraison bloquée.}} Des défauts critiques, atteignables sans authentification, n'ont pas de traitement autorisé (R-01 à R-04). Ils font partie du fonctionnement de Juice Shop : le verdict est structurel.
+  \item \textbf{\textcolor{faib}{Cible d'entraînement isolée : acceptée sous conditions}} -- exécution isolée (\code{127.0.0.1} ou réseau de laboratoire, sans données réelles), clé fournie par \code{JWT\_PRIVATE\_KEY\_FILE} si plusieurs instances, revue des exceptions et mise à jour de \code{body-parser} avant le 31 décembre 2026.
+\end{itemize}
+
+Détail : \preuve{docs/decision-livraison.md}{décision de livraison}.
+
+% ===========================================================================
+\section{Plan d'actions et suivi}\label{sec:plan}
+
+Conformément à l'article~24 de la loi 05-20, l'audité met en œuvre le \preuve{docs/audit/plan-actions.md}{plan d'actions} : dix actions avec criticité, complexité, responsable et échéance. Un \textbf{audit de suivi} est recommandé après la mise à jour de \code{body-parser} et la revue des exceptions (décret 2-21-406, art.~28 : au plus tard 3 ans).
+
+Le rapport et ses annexes sont conservés au moins \textbf{3 ans} (art.~33), soit jusqu'au 6 novembre 2029 au minimum.
+
+% ===========================================================================
+\section{Équipe d'audit et niveau d'expertise}\label{sec:equipe}
+
+\begin{longtable}{@{}L{4.8cm}L{5.4cm}L{5.8cm}@{}}
+\toprule
+Auditeur & Rôle & Profil \\
+\midrule
+\auditeurA & Auditeur & Étudiant, S5 IACS, ENSA Béni Mellal \\
+\auditeurB & Auditeur ; auteur du plan de réalisation & Étudiant, S5 IACS, ENSA Béni Mellal \\
+\responsable & Responsable de mission & -- \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Compétences mobilisées}
+\begin{itemize}
+  \item Analyse de vulnérabilités de composants (CVE, GHSA, avis Debian) et vérification de leur atteignabilité dans le code TypeScript et JavaScript.
+  \item Cryptographie appliquée aux jetons JWT : algorithmes RS256 et HS256, vérification de paires de clés, forge de jetons.
+  \item Conteneurs : identité d'image OCI, digests, SBOM.
+  \item DevSecOps : GitHub Actions, protection de branche, outils SAST, SCA, détection de secrets et IaC.
+  \item Cadre réglementaire et normatif : loi 05-20, DNSSI, ISO 19011, OWASP.
+\end{itemize}
+
+\subsection*{Écart avec les exigences de la DGSSI}
+
+\begin{longtable}{@{}L{5.2cm}L{2.6cm}L{3.4cm}L{4.6cm}@{}}
+\toprule
+Exigence DGSSI & Auditeur & Resp. de mission & Équipe \\
+\midrule
+Expérience en sécurité des SI & 3 ans & 4 ans & Formation en cours \\
+Expérience en SI & 4 ans & 5 ans & Formation en cours \\
+Missions réalisées & 6 & 10 & 1 (cette mission) \\
+Certifications (CISA, CISM, ISO 27001...) & Recommandées & Recommandées & Aucune \\
+Charte d'éthique signée & Obligatoire & Obligatoire & Rédigée, \textbf{à signer} \\
+\bottomrule
+\end{longtable}
+
+L'équipe \textbf{ne remplit pas} les conditions de qualification d'un auditeur PASSI. Ce rapport est un travail pédagogique : il ne peut pas servir d'audit réglementaire au sens de l'article~20 de la loi 05-20. La compensation retenue est la \textbf{reproductibilité} : chaque constat s'appuie sur une preuve publiée et rejouable, qu'un auditeur qualifié peut vérifier sans faire confiance à l'équipe.
+
+\subsection*{Signatures}
+
+\begin{longtable}{@{}L{5.5cm}L{4cm}L{6.5cm}@{}}
+\toprule
+Auditeur & Date & Signature \\
+\midrule
+\auditeurA & & \\[1.2cm]
+\auditeurB & & \\[1.2cm]
+\bottomrule
+\end{longtable}
+
+% ===========================================================================
+\appendix
+\section{Index des preuves}\label{ann:preuves}
+
+\begin{longtable}{@{}L{6.5cm}L{9.5cm}@{}}
+\toprule
+Preuve & Emplacement \\
+\midrule
+\endhead
+Scan Trivy initial (98) et filtre CRITICAL/HIGH (38) & \preuve{reports/trivy-image-initial.json}{\code{reports/trivy-image-initial.json}}, \preuve{reports/trivy-image-high-critical.json}{\code{reports/trivy-image-high-critical.json}} \\
+Rescan (124) et image corrigée (105) & \preuve{reports/trivy-image-v20.3.0-rescan.json}{\code{reports/trivy-image-v20.3.0-rescan.json}}, \preuve{reports/trivy-image-corrige.json}{\code{reports/trivy-image-corrige.json}} \\
+Comparaisons avant/après & \preuve{reports/contre-audit}{\code{reports/contre-audit/}} \\
+Tests JWT (4/9 $\rightarrow$ 9/9) & \preuve{reports/contre-audit/jwt-fonctionnel-origine.json}{\code{jwt-fonctionnel-origine.json}}, \preuve{reports/contre-audit/jwt-fonctionnel-corrige.json}{\code{jwt-fonctionnel-corrige.json}} \\
+SBOM & \preuve{reports/sbom/juice-shop-initial.cdx.json}{\code{reports/sbom/juice-shop-initial.cdx.json}} \\
+Plan Jit reproduit & \preuve{reports/plan-jit-oss}{\code{reports/plan-jit-oss/}} \\
+Démonstration du blocage & \preuve{reports/demonstration-blocage}{\code{reports/demonstration-blocage/}} \\
+Corrections & Fork, branche \href{\fork/tree/audit/corrections}{\code{audit/corrections}} \\
+Scripts rejouables & \preuve{scripts}{\code{scripts/}} \\
+\bottomrule
+\end{longtable}
+
+\section{Documents du dossier}
+
+\preuve{docs/decision-livraison.md}{Décision de livraison} $\cdot$
+\preuve{docs/contre-audit.md}{Contre-audit} $\cdot$
+\preuve{docs/conformite.md}{Matrice de conformité} $\cdot$
+\preuve{docs/cadre-reglementaire.md}{Cadre réglementaire} $\cdot$
+\preuve{docs/audit/note-de-cadrage.md}{Note de cadrage} $\cdot$
+\preuve{docs/audit/plan-actions.md}{Plan d'actions} $\cdot$
+\preuve{docs/audit/synthese-direction.md}{Synthèse pour la direction} $\cdot$
+\preuve{docs/analysis}{Fiches d'analyse 00 à 22} $\cdot$
+\preuve{docs/identite-image.md}{Identité de l'image}
+
+\section{Glossaire}
+
+\begin{longtable}{@{}L{3.5cm}L{12.5cm}@{}}
+\toprule
+Terme & Sens \\
+\midrule
+CVE / GHSA & Identifiant public d'une vulnérabilité (MITRE / GitHub) \\
+CWE & Catégorie de faiblesse logicielle \\
+JWT & Jeton signé qui porte l'identité d'un utilisateur \\
+SAST & Analyse statique du code source \\
+SCA & Analyse des composants tiers et de leurs vulnérabilités \\
+SBOM & Inventaire des composants d'un logiciel \\
+IaC & Infrastructure décrite par du code (Terraform, Compose) \\
+PASSI & Prestataire d'audit de la sécurité des SI qualifié par la DGSSI \\
+Boîte blanche & Audit avec accès au code, à l'architecture et aux identifiants \\
+\bottomrule
+\end{longtable}
+
+\end{document}
