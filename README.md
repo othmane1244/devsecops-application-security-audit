@@ -70,7 +70,10 @@ changement de l’image ([contre-audit § 5](docs/contre-audit.md)).
 
 ## Par où commencer
 
-Environ une heure pour les étapes 1 à 8 ; les fiches de l’étape 9 se consultent à la demande.
+Environ une heure pour les étapes 1 à 10 ; les fiches de l’étape 11 se consultent à la demande.
+
+Pour un lecteur non technique, commencer par la
+**[synthèse pour la direction](docs/audit/synthese-direction.md)** (une page).
 
 1. **[Décision de livraison](docs/decision-livraison.md)** : critères, verdict, risques
    résiduels, conditions. C’est le résumé de tout le dossier.
@@ -101,7 +104,14 @@ Environ une heure pour les étapes 1 à 8 ; les fiches de l’étape 9 se consul
    chaque risque résiduel rattaché à CWE, OWASP Top 10 2021, ASVS 4.0.3,
    ISO/IEC 27001:2022 et NIST SSDF ; puis la gouvernance du processus
    lui-même (CI bloquante, exceptions datées, SBOM, décision de livraison).
-9. **À la demande** :
+9. **[Cadre réglementaire](docs/cadre-reglementaire.md)** : l’audit situé
+   dans le cadre marocain (loi 05-20, décret 2-21-406, DNSSI 2023,
+   loi 09-08), avec ce qui est couvert et ce qui ne l’est pas.
+10. **Démarche d’audit (ISO 19011)** : [note de cadrage](docs/audit/note-de-cadrage.md)
+    (rôles, périmètre, critères → preuves → constats → conclusions, 7 principes,
+    6 phases, charte d’éthique), puis [plan d’actions et clôture](docs/audit/plan-actions.md)
+    (matrice impact × difficulté d’exploitation, actions datées, audit de suivi).
+11. **À la demande** :
    - fiches par paquet [01](docs/analysis/01-authentification.md) à
      [19](docs/analysis/19-paquets-debian.md), en commençant par
      [01 authentification](docs/analysis/01-authentification.md),
