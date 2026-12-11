@@ -6,7 +6,7 @@
 | **Version** | 1.0 — 11 décembre 2026 |
 | **Classification** | Diffusion restreinte (décret 2-21-406, art. 13). L’application auditée est publique ; la restriction porte sur le dossier d’audit. Aucune valeur de secret ni de clé n’y figure. |
 | **Commanditaire** | Professeur du module *Compliance et Gouvernance*, S5 IACS, ENSA Béni Mellal |
-| **Prestataire** | Binôme d’audit : Othmane Aliouali, Youssef Ait Karroum |
+| **Prestataire** | Binôme d’audit : OTHMANE ALIOUALI & AIT KARROUM YOUSSEF |
 | **Audité** | OWASP Juice Shop `v20.3.0`, image `bkimminich/juice-shop@sha256:cea5a4af…bf27`, et le fork [`othmane1244/juice-shop`](https://github.com/othmane1244/juice-shop) |
 | **Période d’audit** | 18 octobre – 6 novembre 2026 ; compléments documentaires jusqu’au 11 décembre 2026 |
 | **Type et mode** | Audit interne (1re partie), boîte blanche |
@@ -404,8 +404,8 @@ jusqu’au 6 novembre 2029 au minimum.
 
 | Auditeur | Rôle | Profil |
 |---|---|---|
-| Othmane Aliouali | Auditeur | Étudiant, S5 IACS, ENSA Béni Mellal |
-| Youssef Ait Karroum | Auditeur ; auteur du plan de réalisation | Étudiant, S5 IACS, ENSA Béni Mellal |
+| OTHMANE ALIOUALI | Auditeur | Étudiant, S5 IACS, ENSA Béni Mellal |
+| AIT KARROUM YOUSSEF | Auditeur ; auteur du plan de réalisation | Étudiant, S5 IACS, ENSA Béni Mellal |
 | *À désigner* | Responsable de mission | — |
 
 ### Compétences mobilisées
