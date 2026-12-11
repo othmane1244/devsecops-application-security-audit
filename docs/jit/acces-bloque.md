@@ -1,6 +1,7 @@
 # Jit inaccessible — constat et solution retenue
 
-Rédigé le 5 novembre 2026, mis à jour le 6 novembre 2026.
+Rédigé le 5 novembre 2026, mis à jour le 6 novembre puis le
+**11 décembre 2026** (nouvelle mesure, section 1.1).
 
 > **Statut de P4 : réalisée par substitution validée par le professeur le
 > 6 novembre 2026.** Le professeur a accepté la reproduction open source du
@@ -39,6 +40,54 @@ n’est pas vérifiée auprès de Jit.
 Le 5 novembre 2026 : `curl` vers `https://www.jit.io`, `https://docs.jit.io`
 et `https://platform.jit.io` échoue avec le code 6 (« Could not resolve
 host »), sans aucune réponse HTTP.
+
+### 1.1 Nouvelle mesure du 11 décembre 2026
+
+Mesure refaite 36 jours après la précédente, avec un script versionné pour
+qu'elle soit reproductible :
+[`scripts/check-jit.ps1`](../../scripts/check-jit.ps1). Il relève, pour
+chaque hôte, la résolution DNS puis la réponse HTTP, et contre-vérifie le
+DNS auprès d'un résolveur public. Preuve brute :
+[`reports/jit-disponibilite/jit-disponibilite-20261211-025930Z.json`](../../reports/jit-disponibilite/jit-disponibilite-20261211-025930Z.json).
+
+Environnement : Windows 10.0.22621, PowerShell 5.1, résolveur local
+`10.192.91.110`. Horodatage : `2026-12-11T02:59:30Z`.
+
+| Hôte | DNS local | DNS Cloudflare `1.1.1.1` | HTTP |
+|---|---|---|---|
+| `jit.io` | **résolu** : `75.2.70.75`, `99.83.190.102`, `2c0f:fa18:0:10::4b02:464b`, `2c0f:fa18:0:10::6353:be66` | **résolu** : `75.2.70.75`, `99.83.190.102` | **échec TLS** : « Impossible de créer un canal sécurisé SSL/TLS » |
+| `www.jit.io` | NXDOMAIN | NXDOMAIN | non tenté |
+| `platform.jit.io` | NXDOMAIN | NXDOMAIN | non tenté |
+| `docs.jit.io` | NXDOMAIN | NXDOMAIN | non tenté |
+
+**Aucun des quatre hôtes ne répond en HTTP.** Le script se termine avec le
+code de retour 1.
+
+Deux points nouveaux par rapport au 5 novembre :
+
+1. **`jit.io` résout mais refuse la connexion TLS.** Le nom porte des
+   adresses IPv4 et IPv6 (`75.2.70.75` et `99.83.190.102` appartiennent à des
+   plages AWS Global Accelerator), la connexion TCP s'établit, mais la
+   poignée de main TLS échoue par une alerte fatale du serveur
+   (`SEC_E_ILLEGAL_MESSAGE` sous Windows, code 35 avec `curl`). C'est un état
+   **distinct** d'un nom qui n'existe pas : il y a bien quelque chose à
+   l'écoute, qui n'achève pas la négociation TLS.
+2. **La zone DNS n'a pas bougé.** L'enregistrement SOA renvoyé par Cloudflare
+   pour les sous-domaines inexistants porte le numéro de série
+   `1789881361`, **identique à celui relevé le 5 novembre**, avec la même
+   autorité `pdns1.registrar-servers.com`. En 36 jours, la zone `jit.io`
+   n'a donc reçu aucune modification.
+
+Le résolveur public donne le même résultat que le résolveur local : le
+constat **ne vient pas du réseau du poste**. Les sous-domaines restent
+absents de la zone.
+
+**Conséquence pour l'audit : inchangée.** Jit demeure inutilisable, la
+substitution open source reste la seule voie, et aucun résultat de ce
+dossier ne doit être présenté comme un résultat Jit. Comme le 5 novembre,
+la cause (arrêt du service, migration vers Torq, configuration DNS
+abandonnée) **n'est pas établie** : ces mesures constatent un état, elles ne
+l'expliquent pas.
 
 ### Service de supervision tiers
 
