@@ -6,6 +6,10 @@ référentiels du module : **CWE**, **OWASP Top 10 2021**, **OWASP ASVS 4.0.3**,
 section « gouvernance du processus » qui relie chaque élément du projet à une
 fonction de contrôle.
 
+Le cadre réglementaire marocain (loi 05-20, décret 2-21-406, DNSSI 2023,
+loi 09-08) est traité à part dans le
+[cadre réglementaire](cadre-reglementaire.md).
+
 ## Comment lire ce document, et ce qu'il ne prétend pas
 
 **Un rattachement n'est pas une preuve.** Ce document range des constats dans

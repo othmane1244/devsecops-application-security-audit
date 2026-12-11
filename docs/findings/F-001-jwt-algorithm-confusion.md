@@ -9,8 +9,20 @@ une clé publique RSA sans fournir de liste explicite d’algorithmes
 autorisés. La vérification est déléguée à la version affectée de
 jsonwebtoken.
 
-**Statut : configuration affectée identifiée ; exploitation effective
-non démontrée.**
+**Statut : exploitation démontrée, puis corrigée et vérifiée.**
+Lors du [contre-audit](../contre-audit.md#2-corrections-vérifiées), un
+jeton `alg: none` et un jeton HS256 signé avec la clé publique ont été
+**acceptés (HTTP 200)** sur `/rest/basket/1` dans l’image d’origine, puis
+**refusés (HTTP 401)** après correction (`express-jwt` 8.5.1,
+`jsonwebtoken` 9.0.3, `jws` 4.0.1, `algorithms: ['RS256']`). Preuves :
+[`jwt-fonctionnel-origine.json`](../../reports/contre-audit/jwt-fonctionnel-origine.json)
+et [`jwt-fonctionnel-corrige.json`](../../reports/contre-audit/jwt-fonctionnel-corrige.json).
+
+> Le reste de cette fiche est conservé tel qu’il a été rédigé **avant**
+> le contre-audit (analyse statique seule). Ses réserves sur
+> l’exploitation (« non démontrée », « aucune tentative ») décrivent
+> l’état de la connaissance à cette date ; elles sont levées par
+> l’encadré ci-dessus.
 
 ## Actif et preuve du scan
 
