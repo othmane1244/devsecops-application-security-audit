@@ -74,6 +74,11 @@ Environ une heure pour les étapes 1 à 7 ; les fiches de l’étape 8 se consul
 
 1. **[Décision de livraison](docs/decision-livraison.md)** : critères, verdict, risques
    résiduels, conditions. C’est le résumé de tout le dossier.
+   Les critères invoqués, les quatre issues possibles et la règle de priorité
+   sont reproduits mot pour mot dans
+   l’**[annexe des critères de livraison](docs/annexe-criteres-livraison.md)** :
+   ils ont été fixés **avant** les scans, dans un plan antérieur à tout
+   résultat.
 2. **Ce qui a été audité** : [identité de l’image](docs/identite-image.md)
    (pourquoi `cea5…` et `4060…` désignent la même image).
 3. **Les trois constats démontrés**, dans l’ordre de priorité :

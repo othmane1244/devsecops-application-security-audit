@@ -9,12 +9,18 @@ branche `audit/corrections`, image `juice-shop-corrige:audit-lock`.
 
 ## 1. Critères définis au départ
 
-Les critères viennent du plan d’action interne de l’équipe (non publié dans ce
-dépôt ; section 04, étape P0.5 : « définir les critères de livraison avant les
-scans »). Le plan prévoit quatre issues : **audit incomplet** (preuve
-obligatoire absente ou contrôle invalide), **livraison bloquée** (audit valide
-mais critère bloquant non satisfait), **sous conditions** (exceptions
-autorisées à suivre), **critères satisfaits sur le périmètre**.
+Les critères viennent du plan d’action interne de l’équipe (section 04, étape
+P0.5 : « définir les critères de livraison avant les scans »). Ce plan n’est
+pas publié dans ce dépôt : les critères, les quatre issues possibles et la
+règle de priorité en sont **reproduits mot pour mot** dans
+l’[annexe des critères de livraison](annexe-criteres-livraison.md), afin que
+cette décision soit vérifiable sans y avoir accès.
+
+Le plan prévoit quatre issues : **audit incomplet** (preuve obligatoire absente
+ou contrôle invalide), **livraison bloquée** (audit valide mais critère
+bloquant insatisfait), **sous conditions** (exigences ou exceptions autorisées
+à suivre), **critères satisfaits sur le périmètre** (tous les critères
+obligatoires sont remplis).
 
 | Critère du plan | Condition attendue | Résultat | Preuve |
 |---|---|---|---|
