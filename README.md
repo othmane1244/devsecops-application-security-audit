@@ -72,7 +72,11 @@ changement de l’image ([contre-audit § 5](docs/contre-audit.md)).
 
 Environ une heure pour les étapes 1 à 10 ; les fiches de l’étape 11 se consultent à la demande.
 
-Pour un lecteur non technique, commencer par la
+Le **[rapport d’audit](docs/rapport-audit.md)** rassemble tout le dossier
+au format attendu d’un rapport d’audit (synthèse, tableau des
+vulnérabilités, méthodologie, constats détaillés, réserves, équipe et niveau
+d’expertise), avec un guide de lecture selon le profil du lecteur. Pour un
+lecteur non technique, commencer par la
 **[synthèse pour la direction](docs/audit/synthese-direction.md)** (une page).
 
 1. **[Décision de livraison](docs/decision-livraison.md)** : critères, verdict, risques
