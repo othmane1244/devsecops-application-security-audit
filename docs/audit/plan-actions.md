@@ -11,7 +11,8 @@ crée aucun constat nouveau : chaque ligne reprend la
 
 ## 1. Matrice impact × difficulté d’exploitation
 
-État après corrections, sur l’image `juice-shop-corrige:audit-lock`.
+État après corrections, sur l’image `juice-shop-corrige:audit-lock`. Échelle
+de cotation : [rapport d’audit § 4.3](../rapport-audit.md#43-échelle-de-cotation).
 
 | Vulnérabilité | Impact | Difficulté d’exploitation | Criticité retenue |
 |---|---|---|---|
@@ -20,9 +21,9 @@ crée aucun constat nouveau : chaque ligne reprend la
 | Listage de `/encryptionkeys`, `/ftp`, `/support/logs` | Moyen à élevé : fuite de clés et de journaux | **Très faible** : simple requête GET | **Critique** |
 | MarsDB 0.6.11, `$where` passé à `Function`, sans correctif | Élevé : injection de requête | Moyenne : dépend de l’état des défis | **Élevée** |
 | `hbs` 4.3.1, champ `layout` de `POST /dataerasure` | Élevé si le modèle est contrôlé | Moyenne : authentifié, prérequis non démontrés | **Élevée** |
-| `body-parser` 1.20.8, CVE-2026-111181 | Moyen : déni de service | Moyenne : sans authentification, plantage non reproduit | **Élevée** (correctif disponible) |
+| `body-parser` 1.20.8, CVE-2026-111181 | Moyen : déni de service | Moyenne : sans authentification, plantage non reproduit | **Moyenne** (correctif disponible : à traiter en premier) |
 | `decompress` 4.2.1, 2 CRITICAL sans correctif | Élevé selon l’avis | **Élevée** : aucune extraction observée | Moyenne |
-| Jetons valables 6 h, sans révocation | Moyen : un jeton volé reste utilisable | Élevée : il faut d’abord voler le jeton | Moyenne |
+| Jetons valables 6 h, sans révocation | Moyen : un jeton volé reste utilisable | Élevée : il faut d’abord voler le jeton | Faible |
 | ~~F-001, F-002, F-003 (JWT)~~ | ~~Élevé : usurpation de tout compte~~ | ~~Faible~~ | **Corrigés et vérifiés** (HTTP 200 → 401) |
 
 Les quatre premières lignes sont des **défis volontaires** de Juice Shop :
@@ -51,7 +52,7 @@ d’un composant ou changement d’architecture.
 
 | # | Action | Criticité | Complexité | Responsable | Échéance | Statut |
 |---|---|---|---|---|---|---|
-| A1 | Mettre à jour `body-parser` vers 1.20.9, puis rejouer Trivy et les tests | Élevée | Faible | Équipe | 31 décembre 2026 | À faire |
+| A1 | Mettre à jour `body-parser` vers 1.20.9, puis rejouer Trivy et les tests | Moyenne | Faible | Équipe | 31 décembre 2026 | À faire |
 | A2 | Revoir les 28 exceptions de `.trivyignore.yaml` (motif, responsable, échéance) | Élevée | Faible | Responsable de l’audit | 31 décembre 2026 | À faire |
 | A3 | Nommer le responsable de l’audit dans le dépôt | Moyenne | Faible | Équipe | Avant la soutenance | À faire |
 | A4 | Joindre la trace écrite de la validation de la substitution de Jit | Moyenne | Faible | Équipe | Avant la soutenance | Courriel préparé ([brouillon](../jit/demande-validation-ecrite.md)) |
