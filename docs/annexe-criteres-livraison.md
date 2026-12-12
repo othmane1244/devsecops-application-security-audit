@@ -11,7 +11,7 @@ plan.
 |---|---|
 | Document | « Plan de réalisation du projet — Audit des applications modernes à l'aide de Trivy et Jit » |
 | Sous-titre | « AuditTrace \| Laboratoire reproductible et décision fondée sur des preuves » |
-| Auteur | Youssef Ait Karroum |
+| Auteur | AIT KARROUM YOUSSEF |
 | Version et date | Version 1.0 — 18 octobre 2026 |
 | Sections citées | 04 (étape P0.5 et « Critères de décision à adopter »), 08 (« États à implémenter »), 06 (« Politique simple de priorité »), 10 (« Modèle de décision finale ») |
 | Statut dans le dépôt | **Non publié.** Retiré du dépôt par le commit [`4c45651`](https://github.com/othmane1244/devsecops-application-security-audit/commit/4c45651) (« docs: remove the internal action plan (.docx) from the repository ») |

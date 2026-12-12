@@ -87,7 +87,7 @@ A2**. Il comprendrait :
 | Élément | Valeur |
 |---|---|
 | Date de la réunion de clôture | |
-| Participants | Commanditaire ; Othmane Aliouali ; Youssef Ait Karroum |
+| Participants | Commanditaire ; OTHMANE ALIOUALI ; AIT KARROUM YOUSSEF |
 | Rapport remis | Dépôt `othmane1244/devsecops-application-security-audit`, commit : |
 | Constats présentés | F-001, F-002, F-003 ; risques résiduels de la matrice § 1 |
 | Réserves | Substitution de Jit (fonctions propres à la plateforme non reproduites) ; tests d’intrusion limités au JWT ; journalisation non examinée |

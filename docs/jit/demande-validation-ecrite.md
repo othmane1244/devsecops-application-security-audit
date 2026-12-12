@@ -29,7 +29,7 @@ du 6 novembre est aujourd'hui la seule qui n'ait pas de preuve consultable.
 ## Brouillon de courriel
 
 > **À** : *(adresse du professeur — À FOURNIR PAR L'ÉQUIPE)*
-> **Copie** : Othmane Aliouali, Youssef Ait Karroum
+> **Copie** : OTHMANE ALIOUALI, AIT KARROUM YOUSSEF
 > **Objet** : Confirmation écrite — substitution de Jit par une reproduction open source (projet d'audit Trivy / Jit)
 
 Bonjour Monsieur *(nom — À FOURNIR PAR L'ÉQUIPE)*,
@@ -66,7 +66,7 @@ avance.
 
 Cordialement,
 
-Youssef Ait Karroum et Othmane Aliouali
+AIT KARROUM YOUSSEF et OTHMANE ALIOUALI
 *(cycle ingénieur IA & Cybersécurité — ENSA Béni Mellal)*
 
 ---

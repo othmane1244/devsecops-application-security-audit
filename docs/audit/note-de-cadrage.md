@@ -11,7 +11,7 @@
 | Rôle | Dans ce projet |
 |---|---|
 | Commanditaire | Le professeur du module *Compliance et Gouvernance*, qui a fixé le sujet « Audit des applications modernes à l’aide de Trivy et Jit » |
-| Prestataire d’audit | Le binôme : Othmane Aliouali, Youssef Ait Karroum |
+| Prestataire d’audit | Le binôme : OTHMANE ALIOUALI, AIT KARROUM YOUSSEF |
 | Responsable de mission | **À FOURNIR PAR L’ÉQUIPE** (le « responsable de l’audit » cité au [contre-audit](../contre-audit.md)) |
 | Audité | OWASP Juice Shop `v20.3.0` (image `bkimminich/juice-shop`, figée par digest) et le fork [`othmane1244/juice-shop`](https://github.com/othmane1244/juice-shop) |
 | Expert | Aucun |
@@ -116,5 +116,5 @@ Les auditeurs s’engagent à :
 
 | Auditeur | Date | Signature |
 |---|---|---|
-| Othmane Aliouali | | **À SIGNER** |
-| Youssef Ait Karroum | | **À SIGNER** |
+| OTHMANE ALIOUALI | | **À SIGNER** |
+| AIT KARROUM YOUSSEF | | **À SIGNER** |
