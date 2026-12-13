@@ -1,0 +1,37 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D14_Conformite\\57cf3099240148a1.mp4",
+      "rev_file": "slides\\files\\D14_Conformite\\57cf3099240148a1.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Un constat technique ne devient un constat de conformité que rattaché à un référentiel. Pour F-002 : une faiblesse CWE, une catégorie OWASP, une exigence ASVS, un contrôle ISO, une pratique NIST. Chaque identifiant a été vérifié dans la source officielle.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D14_Conformite\\f6acb9b4a5d18674.mp4",
+      "rev_file": "slides\\files\\D14_Conformite\\f6acb9b4a5d18674.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

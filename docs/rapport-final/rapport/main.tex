@@ -1,0 +1,564 @@
+% =====================================================================
+%  Rapport - Compliance et Gouvernance
+%  Audit de securite applicative d'OWASP Juice Shop (Trivy, CI, plan Jit)
+%  Compilation : latexmk -pdf main.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\etudiant}{AIT KARROUM Youssef}
+\newcommand{\encadrant}{M. Abdelhadi ZINEDDINE}
+\newcommand{\filiere}{5\textsuperscript{ème} année -- IA et Cybersécurité}
+\newcommand{\module}{Compliance et Gouvernance}
+\newcommand{\annee}{2026 -- 2027}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=15pt]{geometry}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{primary}{HTML}{0B3C5D}
+\definecolor{accent}{HTML}{018BFF}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{okgreen}{HTML}{2DA44E}
+\definecolor{warn}{HTML}{BF8700}
+\definecolor{danger}{HTML}{C0392B}
+
+\captionsetup{font=small,labelfont={bf,color=primary},labelsep=endash}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\hypersetup{pdftitle={Audit de sécurité applicative - OWASP Juice Shop},pdfauthor={\etudiant}}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\sffamily\color{primary}}
+  {\colorbox{accent}{\parbox[c][0.9em][c]{1.3em}{\centering\color{white}\thesection}}}
+  {0.6em}{}[{\color{accent}\titlerule[0.8pt]}]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\sffamily\color{primary}}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{1em}
+\titlespacing*{\subsection}{0pt}{1.3em}{0.6em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{primary}Audit Juice Shop -- Trivy, CI, plan Jit}
+\fancyhead[R]{\small\sffamily\color{gray}\module}
+\fancyfoot[L]{\small\sffamily\color{gray}ENSA Béni Mellal}
+\fancyfoot[R]{\small\sffamily\color{primary}\thepage}
+\renewcommand{\headrule}{{\color{accent}\hrule height 0.6pt}}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ------------------------- Listings ----------------------------------
+\lstdefinestyle{codestyle}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{OliveGreen},
+  showstringspaces=false, breaklines=true, columns=fullflexible, keepspaces=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {œ}{{\oe}}1 {î}{{\^i}}1 {û}{{\^u}}1
+}
+\newtcblisting{shell}{
+  listing only, enhanced, breakable,
+  colback=codebg, colframe=codeframe, boxrule=0.5pt, arc=3pt,
+  left=8pt, right=6pt, top=4pt, bottom=4pt,
+  listing options={style=codestyle,language=bash,morekeywords={trivy,docker,gh,semgrep,gitleaks}},
+  overlay={\node[anchor=north east,inner sep=3pt,font=\tiny\sffamily\bfseries,
+           text=white,fill=accent,rounded corners=1pt]
+           at ([xshift=-4pt,yshift=-4pt]frame.north east){SHELL};}
+}
+\newtcblisting{jsonbox}{
+  listing only, enhanced, breakable,
+  colback=codebg, colframe=codeframe, boxrule=0.5pt, arc=3pt,
+  left=8pt, right=6pt, top=4pt, bottom=4pt,
+  listing options={style=codestyle},
+  overlay={\node[anchor=north east,inner sep=3pt,font=\tiny\sffamily\bfseries,
+           text=white,fill=primary,rounded corners=1pt]
+           at ([xshift=-4pt,yshift=-4pt]frame.north east){EXTRAIT};}
+}
+
+\newtcolorbox{enonce}{enhanced, breakable, colback=accent!5, colframe=accent,
+  boxrule=0pt, leftrule=3pt, sharp corners, left=8pt, fontupper=\itshape}
+\newtcolorbox{resultat}[1][Résultat obtenu]{enhanced, breakable, colback=okgreen!4,
+  colframe=okgreen!70!black, boxrule=0.5pt, arc=3pt, fonttitle=\sffamily\bfseries\small,
+  coltitle=white, colbacktitle=okgreen!70!black, title={#1}}
+\newtcolorbox{remarque}[1][Remarque]{enhanced, breakable, colback=warn!6, colframe=warn,
+  boxrule=0pt, leftrule=3pt, sharp corners, left=8pt, fonttitle=\sffamily\bfseries\small,
+  coltitle=warn!80!black, colbacktitle=warn!6, title={#1}, titlerule=0pt}
+\newtcolorbox{alerte}[1][Risque]{enhanced, breakable, colback=danger!5, colframe=danger,
+  boxrule=0pt, leftrule=3pt, sharp corners, left=8pt, fonttitle=\sffamily\bfseries\small,
+  coltitle=danger!85!black, colbacktitle=danger!5, title={#1}, titlerule=0pt}
+
+\newcommand{\constat}[2]{%
+  \subsection*{\colorbox{danger}{\color{white}\sffamily\small\,#1\,}\hspace{0.5em}#2}%
+  \phantomsection\addcontentsline{toc}{subsection}{#1 -- #2}}
+\newcommand{\tache}[1]{\subsection*{#1}\phantomsection\addcontentsline{toc}{subsection}{#1}}
+
+\newcommand{\capture}[3][0.95]{%
+  \begin{figure}[H]\centering
+    \fcolorbox{codeframe}{white}{\includegraphics[width=#1\linewidth,height=0.42\textheight,keepaspectratio]{figures/#2.png}}
+    \caption{#3}\end{figure}}
+
+% =====================================================================
+\begin{document}
+
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[primary] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
+  \fill[accent]  ([yshift=-0.9cm]current page.north west) rectangle ([yshift=-1.05cm]current page.north east);
+  \fill[primary] (current page.south west) rectangle ([yshift=1.6cm]current page.south east);
+\end{tikzpicture}
+\centering
+\vspace*{1.2cm}
+\includegraphics[width=0.62\linewidth]{figures/logo_ensa.png}
+
+\vspace{1.6cm}
+{\sffamily\large\color{gray}\module}
+
+\vspace{0.6cm}
+{\color{accent}\rule{0.35\linewidth}{1.2pt}}
+
+\vspace{0.6cm}
+{\sffamily\bfseries\fontsize{28}{34}\selectfont\color{primary} Audit de sécurité applicative}
+
+\vspace{0.5cm}
+{\sffamily\fontsize{19}{25}\selectfont\color{primary} OWASP Juice Shop \texttt{v20.3.0}\\ Trivy, intégration continue\\ et plan « Minimal Viable Security »}
+
+\vspace{0.3cm}
+{\sffamily\Large\color{accent} De la détection à la décision de livraison}
+
+\vspace{0.6cm}
+{\color{accent}\rule{0.35\linewidth}{1.2pt}}
+
+\vfill
+\begin{tabular}{>{\sffamily\bfseries\color{primary}}r @{\hspace{1em}} >{\sffamily}l}
+  Réalisé par : & \etudiant \\[4pt]
+  Encadré par : & \encadrant \\[4pt]
+  Niveau : & \filiere \\[4pt]
+  Outils : & Trivy 0.76.0 -- Semgrep, OSV-Scanner, Gitleaks, KICS \\[4pt]
+  Cible : & Image \texttt{bkimminich/juice-shop:v20.3.0}, figée par digest \\
+\end{tabular}
+
+\vspace{1.4cm}
+{\sffamily\color{gray} Année universitaire \annee}
+\vspace*{1.2cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introduction}
+
+\subsection*{Le problème traité}
+
+Un scanner de vulnérabilités produit une liste, pas une décision. Sur une image comme OWASP
+Juice Shop, Trivy remonte près d'une centaine de détections. Trois questions restent entières :
+lesquelles sont \textbf{réellement atteignables} dans le code exécuté ? Lesquelles se
+\textbf{corrigent sans casser} l'application ? Comment \textbf{empêcher qu'elles reviennent} ?
+
+Ce projet répond à ces questions sur une application volontairement vulnérable, en séparant
+systématiquement quatre étapes que l'on confond souvent :
+
+\begin{enumerate}
+  \item la \textbf{détection} (ce que l'outil signale) ;
+  \item la \textbf{preuve d'exploitabilité} (ce qui est réellement atteignable) ;
+  \item la \textbf{correction vérifiée} (ce qui est corrigé sans régression) ;
+  \item la \textbf{décision} (peut-on livrer, et sous quelles conditions).
+\end{enumerate}
+
+\begin{remarque}[Pourquoi cette séparation]
+Confondre « détecté » et « exploitable » conduit soit à paniquer sur du bruit, soit à ignorer
+un risque réel. Chaque constat de ce rapport est accompagné d'une preuve rejouable, et chaque
+correction d'un contre-audit.
+\end{remarque}
+
+\subsection*{Périmètre}
+
+La cible est l'image \texttt{bkimminich/juice-shop:v20.3.0}, \textbf{figée par digest} pour que
+les résultats soient reproductibles. L'audit couvre les vulnérabilités de paquets, la
+nomenclature logicielle (SBOM CycloneDX), les secrets et les mauvaises configurations.
+
+Le plan « Minimal Viable Security » de la plateforme Jit, initialement prévu, a été
+\textbf{reproduit avec des outils open source} : la plateforme s'est révélée inaccessible. Cette
+substitution a été validée par l'enseignant le 6 novembre 2026.
+
+\subsection*{Organisation des livrables}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Livrable & Contenu \\
+\midrule
+Rapport & Le présent document : capacités, risques, limites, contraintes \\
+Codes sources & Dépôt \texttt{audit} (méthode, analyses, rapports, scripts) et fork
+                \texttt{juice-shop} (corrections, workflows CI) \\
+Vidéo & Démonstration du fonctionnement de la solution \\
+\bottomrule
+\end{tabularx}
+\caption{Les trois livrables déposés}
+\end{table}
+
+\begin{remarque}[Travail en binôme]
+Le projet a été mené en binôme avec Othmane Aliouali, comme l'indique l'historique du dépôt.
+Le présent rapport est un dépôt individuel, conformément à l'énoncé.
+\end{remarque}
+
+% =====================================================================
+\section{Capacités de la solution}
+
+Cette section répond à l'exigence de présenter \textbf{ce que la solution sait faire}. Chaque
+capacité est associée à sa preuve dans le dépôt.
+
+\subsection{Chaîne d'audit complète et rejouable}
+
+La solution enchaîne quatre familles de contrôles Trivy sur une image figée par digest :
+
+\begin{itemize}
+  \item \textbf{vulnérabilités} de paquets (système et applicatifs) ;
+  \item \textbf{SBOM} au format CycloneDX, qui recense les composants ;
+  \item \textbf{secrets} codés en dur ;
+  \item \textbf{mauvaises configurations} d'infrastructure.
+\end{itemize}
+
+Tous les scripts sont rejouables et la procédure est documentée pas à pas, du téléchargement
+de la base Trivy jusqu'à la lecture des rapports.
+
+\begin{shell}
+trivy image --format json --output reports/trivy-image-initial.json \
+  bkimminich/juice-shop@sha256:<digest>
+\end{shell}
+
+\subsection{Triage manuel de chaque détection}
+
+\begin{resultat}[Volume trié]
+\textbf{98 détections} au scan initial du 20 octobre 2026 : 11 critiques, 27 élevées,
+49 moyennes, 11 faibles. \textbf{Toutes} ont été triées à la main, paquet par paquet,
+dans 22 fiches d'analyse.
+\end{resultat}
+
+Le triage ne se contente pas de lire la sévérité annoncée : chaque fiche vérifie
+\textbf{l'usage réel du paquet dans le code} avant de conclure. Un paquet vulnérable mais
+jamais chargé à l'exécution ne porte pas le même risque qu'un paquet sur le chemin
+d'authentification.
+
+Cette vérification s'appuie sur un relevé des \textbf{modules réellement chargés à
+l'exécution}, et non sur la seule liste des dépendances déclarées.
+
+\subsection{Trois constats démontrés sur l'authentification JWT}
+
+Au-delà du tri, trois failles ont été \textbf{prouvées}, puis corrigées et re-vérifiées.
+
+\constat{F-001}{Confusion d'algorithme : \texttt{alg: none} et HS256 acceptés}
+La vérification du jeton accepte des algorithmes que le serveur n'aurait pas dû tolérer. Un
+attaquant peut présenter un jeton signé avec un algorithme de son choix, voire non signé.
+
+\constat{F-002}{Clé privée JWT codée en dur}
+La clé servant à signer les jetons est présente dans le code. Qui lit le dépôt peut forger
+un jeton valide pour n'importe quel compte.
+
+\constat{F-003}{Jetons sans expiration}
+Les jetons émis ne portent pas de date de péremption : un jeton dérobé reste valable
+indéfiniment.
+
+\begin{alerte}[Pourquoi ces trois constats comptent]
+Pris ensemble, ils permettent à un attaquant de \textbf{forger un jeton d'administrateur
+qui ne périme jamais}, sans mot de passe. C'est la chaîne complète, pas trois défauts isolés.
+\end{alerte}
+
+\subsection{Corrections vérifiées par contre-audit}
+
+Les corrections ont été portées dans un fork, puis soumises à un contre-audit à
+\textbf{périmètre constant} — c'est-à-dire en comparant ce qui est comparable.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}X c c@{}}
+\toprule
+\textbf{Mesure} & \textbf{Avant} & \textbf{Après} \\
+\midrule
+Attaques JWT : jetons forgés & HTTP 200 & \textbf{HTTP 401} \\
+Parcours JWT et fonctionnel & 4/9 & \textbf{9/9} \\
+Tests serveur (non-régression) & --- & \textbf{417/417} \\
+Tests API (non-régression) & --- & \textbf{545/545} \\
+Détections Trivy, même base & 124 & \textbf{105} \\
+\bottomrule
+\end{tabularx}
+\caption{Contre-audit : effet mesuré des corrections}
+\end{table}
+
+\begin{resultat}[Lecture du tableau]
+Les jetons forgés sont désormais \textbf{refusés} (401 au lieu de 200). Les 19 détections
+supprimées le sont \textbf{toutes} par les corrections apportées, et non par un changement
+de base de données. Aucun test ne régresse.
+\end{resultat}
+
+\subsection{Contrôle d'intégration continue, bloquant et démontré}
+
+Un contrôle Trivy a été installé dans la CI du fork, couplé à une protection de branche.
+Il bloque les nouvelles vulnérabilités \textsc{critical} et \textsc{high} \emph{corrigeables},
+sur une ligne de base de 28 exceptions justifiées, à revoir au 31 décembre 2026.
+
+\begin{resultat}[Blocage démontré en conditions réelles]
+Une \emph{pull request} réintroduisant volontairement \texttt{jsonwebtoken} 0.4.0 \textbf{échoue
+au contrôle}, et sa fusion est \textbf{refusée par l'API GitHub (HTTP 405)}. Le refus est
+attesté par la réponse de l'API, pas seulement par une capture d'écran.
+\end{resultat}
+
+Ce point distingue un garde-fou réellement actif d'un garde-fou déclaratif : la démonstration
+prouve que la chaîne bloque, et pas seulement qu'elle signale.
+
+\subsection{Plan « Minimal Viable Security » reproduit en open source}
+
+La plateforme Jit étant inaccessible, son plan a été reconstitué avec quatre outils libres :
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont\textbf{Outil} & \textbf{Rôle dans le plan} \\
+\midrule
+Semgrep & analyse statique du code source \\
+OSV-Scanner & vulnérabilités des dépendances \\
+Gitleaks & secrets dans l'historique \\
+KICS & mauvaises configurations d'infrastructure \\
+\bottomrule
+\end{tabularx}
+\caption{Équivalents open source du plan Jit}
+\end{table}
+
+\begin{remarque}[Honnêteté du résultat]
+Ce n'est pas un audit Jit. Les résultats sont ceux de ces quatre outils, et le rapport le
+dit explicitement. L'inaccessibilité de la plateforme est elle-même documentée.
+\end{remarque}
+
+\subsection{Décision de livraison argumentée}
+
+Les critères de décision ont été \textbf{fixés avant les scans}, pour éviter d'ajuster la
+règle au résultat.
+
+\begin{alerte}[Verdict]
+\textbf{Non livrable en exposition réelle.} Les injections SQL, l'usage d'\texttt{eval} et
+MarsDB sans correctif disponible l'interdisent. L'application reste acceptable
+\textbf{uniquement comme cible d'entraînement isolée}.
+\end{alerte}
+
+% =====================================================================
+\section{Risques étudiés}
+
+\subsection{Risques sur l'authentification}
+
+Les trois constats F-001 à F-003 forment une chaîne d'attaque complète : forger un jeton,
+le signer avec une clé connue, et s'en servir sans limite de temps. Ils ont été corrigés
+et le contre-audit confirme que les jetons forgés sont désormais rejetés.
+
+\subsection{Risques résiduels sans correctif disponible}
+
+Certains risques \textbf{ne peuvent pas être corrigés}, et c'est un résultat en soi.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l c X@{}}
+\toprule
+\normalfont\textbf{Composant} & \textbf{Sévérité} & \textbf{Situation} \\
+\midrule
+MarsDB & \textsc{critical} & Atteignable ; \textbf{aucun correctif ne sortira} \\
+decompress & \textsc{critical} $\times$2 & Sans correctif disponible \\
+hbs & --- & Sans correctif disponible \\
+\bottomrule
+\end{tabularx}
+\caption{Vulnérabilités critiques sans remédiation possible}
+\end{table}
+
+\subsection{Risques volontaires de la cible}
+
+Juice Shop est une application \textbf{délibérément vulnérable}. Les injections SQL, l'usage
+d'\texttt{eval}, les redirections ouvertes et les listages de répertoires sont présents
+\emph{par conception} : ce sont les défis pédagogiques de l'application.
+
+\begin{remarque}[Conséquence méthodologique]
+Ces défauts ne doivent pas être « corrigés » — cela détruirait l'intérêt pédagogique de la
+cible. Ils sont en revanche décisifs pour la décision de livraison, qui conclut à une
+utilisation en environnement isolé uniquement.
+\end{remarque}
+
+\subsection{Risque de dérive du garde-fou}
+
+Le contrôle CI ne couvre pas tout, et ce périmètre est assumé explicitement :
+
+\begin{itemize}
+  \item les vulnérabilités \textbf{sans correctif} (\texttt{-{}-ignore-unfixed}) ne bloquent pas ;
+  \item les \textbf{mauvaises configurations} sont collectées mais ne bloquent pas ;
+  \item une \textbf{seule régression} a été démontrée, pas toutes les familles possibles ;
+  \item le \textbf{propriétaire du dépôt} peut retirer la protection, ou ajouter une exception
+        dans la \emph{pull request} elle-même.
+\end{itemize}
+
+\begin{alerte}[Le garde-fou protège d'une erreur, pas d'une volonté]
+Un contrôle CI décourage la régression accidentelle. Il n'empêche pas un administrateur
+décidé de passer outre. Le présenter autrement serait trompeur.
+\end{alerte}
+
+% =====================================================================
+\section{Limites}
+
+Cette section énonce ce que le travail \textbf{ne prouve pas}. Elle est aussi importante que
+la précédente : un audit qui ne déclare pas ses limites n'est pas vérifiable.
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Ce n'est pas un audit Jit.} La plateforme était inaccessible ; son plan a été
+        reproduit avec des outils open source. Les résultats sont ceux de ces outils, pas
+        ceux de Jit.
+
+  \item \textbf{Des risques critiques demeurent sans correctif.} MarsDB, \texttt{decompress}
+        et \texttt{hbs} n'ont pas de remédiation disponible. Les défis volontaires de
+        Juice Shop restent en place par conception.
+
+  \item \textbf{La CI ne bloque pas tout.} Vulnérabilités sans correctif et mauvaises
+        configurations ne bloquent pas une \emph{pull request}. Une seule régression a été
+        démontrée.
+
+  \item \textbf{Les résultats sont datés.} Les comptes de détections dépendent de la base
+        Trivy du jour : \textbf{98 le 20 octobre, 124 le 4 novembre} sur la \emph{même} image.
+        L'écart vient de la mise à jour de la base, pas d'un changement de l'image.
+
+  \item \textbf{Un seul environnement de référence.} La procédure est décrite et vérifiée
+        pour Windows, Docker Desktop et WSL 2 ; les commandes sont écrites pour PowerShell.
+
+  \item \textbf{Hors périmètre.} L'outil AuditTrace et l'application EventLab du plan initial
+        ont été remplacés par Juice Shop. Les tests d'intrusion complets n'ont pas été menés.
+\end{enumerate}
+
+\begin{remarque}[Sur le point 4]
+Ce détail mérite l'attention d'un jury : comparer deux scans effectués à des dates
+différentes sans tenir compte de la base de vulnérabilités conduit à attribuer aux
+corrections un effet qu'elles n'ont pas eu. C'est pourquoi le contre-audit compare
+\textbf{à périmètre constant}, avec la même base.
+\end{remarque}
+
+% =====================================================================
+\section{Contraintes rencontrées}
+
+\subsection{Contrainte d'accès : la plateforme Jit}
+
+La contrainte la plus structurante a été \textbf{l'impossibilité d'accéder à Jit}, alors que
+le sujet initial reposait dessus.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Difficulté & L'accès à la plateforme n'a pas pu être obtenu \\
+Effet & Le plan « Minimal Viable Security » ne pouvait pas être exécuté tel quel \\
+Réponse & Reproduction du plan avec Semgrep, OSV-Scanner, Gitleaks et KICS \\
+Validation & Substitution approuvée par l'enseignant le 6 novembre 2026 \\
+Trace & Le blocage d'accès est lui-même documenté dans le dépôt \\
+\bottomrule
+\end{tabularx}
+\caption{Contrainte d'accès et contournement}
+\end{table}
+
+\subsection{Contrainte de reproductibilité : une base qui bouge}
+
+La base de vulnérabilités de Trivy évolue quotidiennement. Deux scans de la \emph{même} image
+à deux semaines d'écart donnent \textbf{98} puis \textbf{124} détections.
+
+\begin{resultat}[Réponse apportée]
+L'image a été \textbf{figée par digest}, et le contre-audit effectue une comparaison
+\textbf{à base identique}. Sans cette précaution, les 19 détections supprimées auraient été
+indiscernables du bruit de la mise à jour.
+\end{resultat}
+
+\subsection{Contrainte de périmètre : une cible volontairement vulnérable}
+
+Auditer une application conçue pour être vulnérable pose une difficulté particulière :
+distinguer le \textbf{défaut à corriger} du \textbf{défi pédagogique à préserver}. Cette
+distinction a guidé le tri et explique pourquoi certaines vulnérabilités sont documentées
+sans être corrigées.
+
+\subsection{Contrainte de changement de sujet}
+
+Le plan initial portait sur l'outil AuditTrace et l'application EventLab. Le projet a été
+réorienté vers Juice Shop, ce qui a imposé de reprendre le périmètre et les critères. La
+feuille de route du dépôt conserve la trace de cette évolution.
+
+\subsection{Contrainte de confidentialité des sorties}
+
+Les sorties brutes des contrôles de secrets \textbf{ne sont pas versionnées} : seuls des
+rapports expurgés figurent dans le dépôt.
+
+\begin{remarque}[Pourquoi]
+Publier le rapport brut d'un détecteur de secrets revient à publier les secrets eux-mêmes.
+La contrainte est ici une décision de sécurité, pas une limite technique.
+\end{remarque}
+
+% =====================================================================
+\section{Conclusion}
+
+Ce projet démontre une chaîne complète qui va de la \textbf{détection} à la
+\textbf{décision}, sur une cible réelle et avec des preuves rejouables.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}X c@{}}
+\toprule
+\textbf{Ce qui est établi} & \textbf{Mesure} \\
+\midrule
+Détections triées à la main, une par une & 98 \\
+Constats démontrés, corrigés et re-vérifiés & 3 \\
+Jetons forgés après correction & 200 $\rightarrow$ \textbf{401} \\
+Parcours JWT et fonctionnel & 4/9 $\rightarrow$ \textbf{9/9} \\
+Tests de non-régression & \textbf{417/417} et \textbf{545/545} \\
+Détections Trivy, base constante & 124 $\rightarrow$ \textbf{105} \\
+Fusion refusée par le garde-fou CI & HTTP \textbf{405} \\
+\bottomrule
+\end{tabularx}
+\caption{Synthèse des résultats mesurés}
+\end{table}
+
+\subsection*{Ce que le projet apporte}
+
+L'apport principal n'est pas d'avoir lancé un scanner, mais d'avoir \textbf{séparé quatre
+choses que l'on confond} : ce qu'un outil signale, ce qui est réellement atteignable, ce qui
+est corrigé sans régression, et ce que l'on décide. Chaque étape produit une preuve.
+
+Le second apport est la \textbf{démonstration du blocage} : une \emph{pull request} qui
+réintroduit une faille est effectivement refusée, et le refus est attesté par la réponse de
+l'API. Un garde-fou dont on n'a pas vérifié qu'il bloque n'est qu'une intention.
+
+\subsection*{Ce que le projet ne prétend pas}
+
+Le verdict est \textbf{négatif} et assumé : l'application n'est pas livrable en exposition
+réelle. Des risques critiques demeurent sans correctif, la CI ne couvre pas toutes les
+familles de défauts, et les résultats dépendent de la date du scan.
+
+\begin{remarque}[Sur la valeur d'un verdict négatif]
+Conclure « non livrable » à partir de critères fixés avant les scans a plus de valeur qu'un
+feu vert accordé sans méthode. La décision est traçable : on peut la contester en contestant
+les critères, pas en découvrant un biais après coup.
+\end{remarque}
+
+\subsection*{Suites possibles}
+
+\begin{itemize}
+  \item Étendre le blocage CI aux mauvaises configurations, aujourd'hui seulement collectées.
+  \item Rejouer la comparaison avec la plateforme Jit, si l'accès devient possible.
+  \item Revoir la ligne de base des 28 exceptions à l'échéance fixée du 31 décembre 2026.
+  \item Mener des tests d'intrusion complets, hors périmètre de ce travail.
+\end{itemize}
+
+\end{document}

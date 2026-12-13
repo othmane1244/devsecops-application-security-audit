@@ -1,0 +1,6 @@
+# This file is used internally by FFMPEG.
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie3/720p30/partial_movie_files/D17_Decision/151669302_4288621549_3294072077.mp4'
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie3/720p30/partial_movie_files/D17_Decision/1959534363_1429323794_1499083951.mp4'
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie3/720p30/partial_movie_files/D17_Decision/1959534363_2430909341_4061570902.mp4'
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie3/720p30/partial_movie_files/D17_Decision/1959534363_3599674438_833417565.mp4'
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie3/720p30/partial_movie_files/D17_Decision/1959534363_2430909341_3798918801.mp4'

@@ -1,0 +1,37 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D18_Limites\\aaa40c8020b44688.mp4",
+      "rev_file": "slides\\files\\D18_Limites\\aaa40c8020b44688.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Énoncer ses limites fait partie de l'audit. Jit n'a jamais été connecté. Une seule application. Et pour plusieurs détections, nous écrivons « mécanisme non confirmé » plutôt que de conclure.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D18_Limites\\15ed7f0c4bdad128.mp4",
+      "rev_file": "slides\\files\\D18_Limites\\15ed7f0c4bdad128.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

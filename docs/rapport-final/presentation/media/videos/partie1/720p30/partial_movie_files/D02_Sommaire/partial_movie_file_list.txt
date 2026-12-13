@@ -1,0 +1,3 @@
+# This file is used internally by FFMPEG.
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D02_Sommaire/151669302_1047291034_4254741173.mp4'
+file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D02_Sommaire/1959534363_2430909341_1363471689.mp4'
