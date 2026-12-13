@@ -1,0 +1,37 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D03_Problematique\\7a8b4802f0a0889d.mp4",
+      "rev_file": "slides\\files\\D03_Problematique\\7a8b4802f0a0889d.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Juice Shop, comme toute application moderne, assemble des centaines de composants écrits par d'autres. Notre question est simple à poser : comment décider, preuves à l'appui, si elle peut être livrée ?",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D03_Problematique\\8e2bdaa0be92b386.mp4",
+      "rev_file": "slides\\files\\D03_Problematique\\8e2bdaa0be92b386.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

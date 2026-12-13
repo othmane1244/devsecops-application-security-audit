@@ -1,7 +1,7 @@
 # Présentation de soutenance — Audit Trivy / Jit
 
-Présentation animée avec **Manim Slides**, 19 diapos, fond clair projetable en
-salle éclairée.
+Présentation animée avec **Manim Slides** : 15 diapos pour **12 minutes**, fond
+clair projetable en salle éclairée, **trois couleurs** seulement (voir Palette).
 
 ## ⚠️ Ne pas supprimer `fonts/`
 
@@ -72,14 +72,11 @@ noms rend **zéro diapo**, sans erreur apparente.
 ```bash
 cd presentation
 
-python -m manim render -qm partie1.py D01_Garde D02_Sommaire D03_Sujet \
-    D04_Methode D05_ScanInitial D06_Triage D07_Constats
+python -m manim render -qm partie1.py D01_Garde D02_Sommaire D03_Problematique D04_CibleMethode D05_Triage D06_Constats
 
-python -m manim render -qm partie2.py D08_Preuve D09_Corrections \
-    D10_NonRegression D11_CIBloquante D12_JitImprevu D13_Substitution
+python -m manim render -qm partie2.py D07_Preuve D08_AvantApres D09_CI D10_Jit
 
-python -m manim render -qm partie3.py D14_Conformite D15_Gouvernance \
-    D16_Exceptions D17_Decision D18_Limites D19_Cloture
+python -m manim render -qm partie3.py D11_Conformite D12_Gouvernance D13_Decision D14_Limites D15_Cloture
 ```
 
 `-qm` = 720p30. Pour la projection finale, `-qh` donne du 1080p60 (plus long).
@@ -87,11 +84,9 @@ python -m manim render -qm partie3.py D14_Conformite D15_Gouvernance \
 ## Présenter
 
 ```bash
-python -m manim_slides present D01_Garde D02_Sommaire D03_Sujet D04_Methode \
-    D05_ScanInitial D06_Triage D07_Constats D08_Preuve D09_Corrections \
-    D10_NonRegression D11_CIBloquante D12_JitImprevu D13_Substitution \
-    D14_Conformite D15_Gouvernance D16_Exceptions D17_Decision D18_Limites \
-    D19_Cloture
+python -m manim_slides present D01_Garde D02_Sommaire D03_Problematique D04_CibleMethode D05_Triage D06_Constats \
+    D07_Preuve D08_AvantApres D09_CI D10_Jit \
+    D11_Conformite D12_Gouvernance D13_Decision D14_Limites D15_Cloture
 ```
 
 Navigation : **→** ou **espace** pour avancer, **←** pour reculer, **q** pour
@@ -101,10 +96,9 @@ quitter.
 
 ```bash
 python -m manim_slides convert --one-file --offline \
-    D01_Garde D02_Sommaire D03_Sujet D04_Methode D05_ScanInitial D06_Triage \
-    D07_Constats D08_Preuve D09_Corrections D10_NonRegression D11_CIBloquante \
-    D12_JitImprevu D13_Substitution D14_Conformite D15_Gouvernance \
-    D16_Exceptions D17_Decision D18_Limites D19_Cloture \
+    D01_Garde D02_Sommaire D03_Problematique D04_CibleMethode D05_Triage D06_Constats \
+    D07_Preuve D08_AvantApres D09_CI D10_Jit \
+    D11_Conformite D12_Gouvernance D13_Decision D14_Limites D15_Cloture \
     AuditTrivyJit.html
 ```
 
@@ -115,11 +109,11 @@ soutenance.
 Vérifier l'autonomie du fichier :
 
 ```bash
-grep -c 'data:video/mp4' AuditTrivyJit.html     # doit valoir 42, pas 19
+grep -o 'data:video/mp4' AuditTrivyJit.html | wc -l   # doit valoir 34, pas 15
 grep -cE 'src="https?://' AuditTrivyJit.html    # doit valoir 0
 ```
 
-**Pourquoi 42 et non 19.** Manim Slides embarque une vidéo **par segment
+**Pourquoi 34 et non 15.** Manim Slides embarque une vidéo **par segment
 d'animation**, pas par diapositive : une diapo qui contient deux `self.pause()`
 produit trois segments. Le total attendu est donc la somme des segments, pas le
 nombre de diapos. Pour le recalculer sans le deviner :
@@ -128,7 +122,7 @@ nombre de diapos. Pour le recalculer sans le deviner :
 python -c "import json,glob;print(sum(len(json.load(open(f,encoding='utf8'))['slides']) for f in glob.glob('slides/D*.json')))"
 ```
 
-Mesure du 11 décembre 2026 : **42 segments pour 19 diapositives**, et **0**
+Mesure du 13 décembre 2026 : **34 segments pour 15 diapositives**, et **0**
 référence réseau. Noter aussi que l'export utilise `data-background-video` et
 non des balises `<video>` : chercher `<video` renvoie `0`, ce qui est normal et
 n'indique pas un export cassé.
@@ -160,7 +154,7 @@ Relire le `.py` ne détecte **jamais** :
 Ces défauts ont été rencontrés pendant la construction de cette présentation.
 Aucun n'était visible dans le code.
 
-### Extraire les 19 images d'un coup
+### Extraire les 15 images d'un coup
 
 ```bash
 mkdir -p _verif
@@ -172,7 +166,25 @@ done
 `-sseof -0.12` prend l'image 0,12 s avant la fin : c'est l'état final de la
 diapo, pas un fondu en cours.
 
-### Contrôle effectué le 11 décembre 2026
+### Refonte du 13 décembre 2026
+
+15 diapos pour 12 minutes, trois couleurs, peu de texte à l'écran : le
+discours est dans les notes d'orateur (touche **S**). Les 15 images finales
+ont été regardées une par une ; défauts trouvés et corrigés :
+
+| Diapo | Défaut | Correction |
+|---|---|---|
+| Toutes | `tenir_dans_cadre()` **agrandissait** un texte court collé à la marge (il testait la position, pas la largeur) | Ne fait plus que réduire un objet trop large |
+| 03 | Les cartes chevauchaient le cadre de la question | Mise en colonnes, espacements recalculés |
+| 05 | Légendes CRITICAL et HIGH superposées (segment trop étroit) | Légende sur une ligne au-dessus de la barre |
+| 07 | « HTTP 200 » sortait du cadre à droite | Cibles décalées vers la gauche |
+| 08 | « 124 » touchait le séparateur de colonnes | Barres raccourcies |
+| 11 | L'identifiant DNSSI débordait sur sa description | Descriptions retirées, identifiants seuls |
+
+Le pied de page affichait encore « AMAN », reste de la maquette d'origine :
+remplacé par la partie et le numéro de page.
+
+### Contrôle effectué le 11 décembre 2026 (version à 19 diapos)
 
 Les 19 images ont été regardées une par une. Accents intacts partout. Trois
 défauts trouvés et corrigés, aucun détectable à la lecture du code :
@@ -189,41 +201,37 @@ devient fausse le jour de la soutenance.
 
 ## Minutage
 
-Cible : **15 minutes** de présentation. À ajuster si la durée imposée diffère.
+Cible : **12 minutes** de présentation, soit ≈ 48 s par diapo.
 
 | № | Titre | Durée | Message à faire passer | Orateur |
 |--:|---|--:|---|---|
-| 01 | Page de garde | 0:30 | Le fil conducteur : une décision vérifiable | Youssef |
-| 02 | Sommaire | 0:30 | Trois moments clés : triage, CI, conformité | Youssef |
-| 03 | La cible auditée | 0:50 | Version figée, jamais exposée | Youssef |
-| 04 | Méthode | 0:50 | Prouver est l'étape que l'outil ne fait pas | Youssef |
-| 05 | Scan initial | 0:50 | 98 détections, toutes triées à la main | Youssef |
-| 06 | Détecté ≠ exploitable | 1:10 | Le cœur du travail : trois questions par détection | Youssef |
-| 07 | Trois constats | 0:50 | F-001, F-002, F-003 sur la chaîne JWT | Youssef |
-| 08 | Prouver F-001 | 1:10 | 200 avant, 401 après : la preuve rejouable | Othmane |
-| 09 | Avant / après | 1:00 | 124 → 105, et pourquoi pas 98 | Othmane |
-| 10 | Non-régression | 0:50 | 417/417 et 545/545, 7 tests inversés assumés | Othmane |
-| 11 | CI bloquante | 1:10 | HTTP 405 : le contrôle tient vraiment | Othmane |
-| 12 | Jit a disparu | 1:00 | Mesuré, daté, jamais présenté comme du Jit | Othmane |
-| 13 | Substitution | 0:50 | Ce qui est couvert, ce qui ne l'est pas | Othmane |
-| 14 | Conformité | 1:00 | Un constat rattaché à cinq référentiels | Youssef |
-| 15 | Gouvernance | 0:50 | Chaque contrôle technique sert une fonction | Youssef |
-| 16 | Exceptions | 0:50 | 28 exceptions datées, échéance au 31/12 | Youssef |
-| 17 | Décision | 1:00 | Verdict structurel, pas provisoire | Othmane |
-| 18 | Limites | 0:50 | Une limite déclarée vaut mieux qu'une conclusion fabriquée | Othmane |
-| 19 | Clôture | 0:30 | Quatre idées à retenir | Les deux |
+| 01 | Page de garde | 0:25 | Le fil conducteur : une décision vérifiable | Othmane |
+| 02 | Sommaire | 0:20 | Quatre parties, numérotées en bas de chaque diapo | Othmane |
+| 03 | Problématique | 0:50 | Comment décider, preuves à l'appui, si on peut livrer ? | Othmane |
+| 04 | Cible et méthode | 0:50 | Version figée ; prouver est l'étape que l'outil ne fait pas | Othmane |
+| 05 | 98 détections, 3 constats | 1:00 | Deux filtres : les alias, puis trois questions | Othmane |
+| 06 | Trois constats | 0:50 | F-001, F-002, F-003 sur la chaîne JWT | Othmane |
+| 07 | Prouver F-001 | 1:00 | 200 avant, 401 après : la preuve rejouable | Youssef |
+| 08 | Corriger sans casser | 0:55 | 124 → 105 à base constante ; 417/417 et 545/545 | Youssef |
+| 09 | CI bloquante | 0:55 | HTTP 405 : le contrôle tient, même pour un administrateur | Youssef |
+| 10 | Jit a disparu | 0:55 | Mesuré, daté, reproduit, jamais présenté comme du Jit | Youssef |
+| 11 | Conformité | 0:45 | Un constat rattaché à cinq référentiels | Youssef |
+| 12 | Gouvernance | 0:45 | Chaque outil sert une fonction ; 28 exceptions datées | Othmane |
+| 13 | Décision | 0:55 | Bloquée en exposition réelle, sous conditions en labo | Othmane |
+| 14 | Limites | 0:35 | Une limite déclarée vaut mieux qu'une conclusion fabriquée | Youssef |
+| 15 | Clôture | 0:30 | Quatre idées à retenir, puis les questions | Les deux |
 
-**Total : ≈ 15 min.** Temps de parole équilibré : 9 diapos pour Youssef,
-9 pour Othmane, la dernière à deux.
+**Total : 12 min.** La répartition des orateurs est une proposition : à
+ajuster entre vous.
 
 ## À compléter avant la soutenance
 
 | Élément | Où | État |
 |---|---|---|
-| Nom de l'encadrant | `partie1.py`, classe `D01_Garde` | `[À REMPLACER]` |
-| Logos des établissements | `assets/` | **Fournis** — ENSA et USMS, en-tête image |
-| Trace écrite de la validation | diapo 13 | `[À JOINDRE PAR L'ÉQUIPE]` |
-| Durée imposée | ce tableau | À confirmer |
+| Nom de l'encadrant | `partie1.py`, classe `D01_Garde` | **Fait** : Abdelhadi ZINEDDINE |
+| Logos des établissements | `assets/` | **Fournis** : ENSA et USMS |
+| Trace écrite de la validation Jit | diapo 10, notes d'orateur | Demandée : mettre à jour la diapo à réception |
+| Durée imposée | ce tableau | **12 minutes** |
 
 ## Page de garde
 
@@ -250,26 +258,30 @@ Les logos proviennent du projet AMAN (`AICYBER-OPENCTI/docs/demo/slides/assets`)
 presentation/
 ├── fonts/        ← les .ttf + OFL.txt (NE PAS SUPPRIMER)
 ├── assets/       ← ensa-logo.png, usms-logo.png (NE PAS SUPPRIMER)
-├── theme.py      ← palette, polices, briques réutilisables
+├── theme.py      ← palette, polices, en-tête, pied de page, briques
 ├── base.py       ← classe de base : fond, trame, pied, pauses
-├── partie1.py    ← diapos 01 à 07
-├── partie2.py    ← diapos 08 à 13
-├── partie3.py    ← diapos 14 à 19
+├── partie1.py    ← diapos 01 à 06 (garde → constats)
+├── partie2.py    ← diapos 07 à 10 (preuve → Jit)
+├── partie3.py    ← diapos 11 à 15 (conformité → clôture)
 └── LISEZMOI.md
 ```
 
 ## Palette
 
-Chaque couleur a un sens fixé une fois pour toutes, **jamais décoratif**. Les
-ratios sont calculés sur fond blanc ; si une couleur change, vérifier son
-contraste (minimum 4,5:1) plutôt que de le deviner.
+**Trois couleurs, pas une de plus.** Chacune a un sens fixé une fois pour
+toutes ; aucune n'est décorative.
 
 | Rôle | Code | Usage |
 |---|---|---|
-| `PRIM` | `#0015A8` | Le projet, ce qui est démontré |
-| `SEC` | `#00765C` | Succès, validation |
-| `ERR` | `#B8180A` | Erreur, danger, blocage |
-| `WARN` | `#8A4A00` | Avertissement, réserve |
+| `INK` et ses gris | `#111114`, `#55555E`, `#D4D4DA` | Le texte, la structure, les filets |
+| `PRIM`, bleu | `#0015A8` | Le projet : ce qui est démontré, corrigé, validé |
+| `ERR`, rouge | `#B8180A` | Le danger : criticité, ce qui est bloqué |
+
+Les anciens noms `SEC` et `WARN` existent encore dans `theme.py` mais pointent
+vers le bleu et l'encre : le succès se dit en bleu, une réserve en noir.
+
+Les parties ne sont pas distinguées par la couleur mais par leur **numéro**
+(01 à 04), affiché dans le sommaire et dans le pied de chaque diapo.
 
 Taille de texte minimale imposée par le code : **22 px** (`MIN_TEXT` dans
 `theme.py`). Un texte à 15 px est illisible au fond d'une salle.

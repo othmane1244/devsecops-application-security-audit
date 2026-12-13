@@ -18,7 +18,8 @@ class MaSlide(Slide):
     index: int = 0           # numéro de page (0 = pas de pied)
     section: str = ""        # repère affiché en bas à gauche
     sans_pied: bool = False  # la page de garde n'affiche pas de pied
-    total: int = 19          # nombre de diapos, pour « NN / TT »
+    partie: str = ""         # clé de PARTIES : colore le pied de page
+    total: int = 15          # nombre de diapos, pour « NN / TT »
     skip_reversing = True
 
     def setup(self) -> None:
@@ -26,7 +27,9 @@ class MaSlide(Slide):
         self.camera.background_color = PAPER
         self.chrome = [trame()]
         if self.index and not self.sans_pied:
-            self.chrome.append(pied(self.index, self.section, total=self.total))
+            self.chrome.append(
+                pied(self.index, self.section, total=self.total, partie=self.partie)
+            )
         self.add(*self.chrome)
 
     def pause(self, notes: str = "") -> None:

@@ -1,17 +1,8 @@
-"""Diapos 8 à 13 : preuve F-001, corrections, non-régression, CI bloquante, Jit."""
-from manim import (
-    DOWN,
-    LEFT,
-    RIGHT,
-    UP,
-    Arrow,
-    Circle,
-    FadeIn,
-    FadeOut,
-    Transform,
-    VGroup,
-    Write,
-)
+"""Diapos 7 à 10 : preuve F-001, avant / après, CI bloquante, l'imprévu Jit.
+
+Trois couleurs : encre, bleu PRIM (démontré, corrigé), rouge ERR (danger).
+"""
+from manim import *  # noqa: F401,F403
 
 from base import MaSlide
 from theme import (
@@ -19,371 +10,356 @@ from theme import (
     GRAY,
     INK,
     LINE,
+    PAPER,
     PRIM,
-    SEC,
-    WARN,
-    barre,
-    carte,
+    TILE,
+    bandeau,
     corps,
-    egaliser,
     donnee,
     etiquette,
-    filet,
-    pastille,
-    sous_titre,
+    source,
     tenir_dans_cadre,
-    titre,
 )
 
 
-class D08_Preuve(MaSlide):
-    index, section = 8, "La preuve"
+def boite(contenu, bord=LINE, fond=PAPER, marge=0.3, epaisseur=2):
+    """Cadre fin à angles droits : plus sobre qu'une carte arrondie."""
+    r = Rectangle(width=contenu.width + 2 * marge, height=contenu.height + 2 * marge,
+                  stroke_color=bord, stroke_width=epaisseur,
+                  fill_color=fond, fill_opacity=1)
+    r.move_to(contenu)
+    return VGroup(r, contenu)
+
+
+class D07_Preuve(MaSlide):
+    """Un jeton forgé, deux versions de l'application, deux réponses."""
+
+    index, section, partie = 7, "La preuve", "preuves"
 
     def construct(self):
-        t = titre("Prouver F-001", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        st = sous_titre("Un jeton forgé, deux versions, deux réponses", taille=27)
-        st.next_to(t, DOWN, buff=0.26)
-        self.add(t, st)
+        tete = bandeau("Prouver F-001", "preuves")
+        st = etiquette("Même jeton, deux versions", taille=22, couleur=GRAY)
+        st.next_to(tete, DOWN, buff=0.3).align_to(tete, LEFT)
+        self.add(tete, st)
 
-        # Le mouvement raconte l'expérience : même jeton, deux cibles.
-        jeton = carte(
-            VGroup(
-                etiquette("Jeton forgé", taille=22, couleur=GRAY),
-                donnee('{ "alg": "none" }', taille=25, couleur=ERR),
-            ).arrange(DOWN, buff=0.14),
-            marge=0.28,
-        )
-        jeton.next_to(st, DOWN, buff=0.5)
+        # --- Le jeton forgé, à gauche.
+        jeton_txt = VGroup(
+            etiquette("Jeton forgé", taille=22, couleur=GRAY),
+            donnee('{"alg": "none"}', taille=26, couleur=INK),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
+        jeton = boite(jeton_txt, bord=INK)
+        jeton.move_to([-4.55, -0.55, 0])
 
-        self.play(FadeIn(jeton, shift=UP * 0.12), run_time=0.5)
+        # --- Les deux versions, à droite, l'une au-dessus de l'autre.
+        def cible(nom, version):
+            c = VGroup(
+                etiquette(nom, taille=22, couleur=GRAY),
+                corps(version, taille=26, couleur=INK, weight=BOLD),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+            return boite(c, marge=0.26)
+
+        origine = cible("Version d'origine", "jsonwebtoken 0.4.0")
+        corrigee = cible("Version corrigée", "jsonwebtoken 9.0.3")
+        for c in (origine, corrigee):
+            c[0].stretch_to_fit_width(3.6)
+            c[1].align_to(c[0], LEFT).shift(RIGHT * 0.26)
+        origine.move_to([-0.6, 0.55, 0], aligned_edge=LEFT)
+        corrigee.move_to([-0.6, -1.65, 0], aligned_edge=LEFT)
+
+        self.play(FadeIn(jeton, shift=RIGHT * 0.2), run_time=0.5)
+        self.play(FadeIn(origine), FadeIn(corrigee), run_time=0.5)
         self.pause(
             "Nous forgeons un jeton dont l'en-tête annonce « aucun algorithme » : "
-            "autrement dit, un jeton sans signature valide."
+            "autrement dit, un jeton sans signature. Nous l'envoyons à deux "
+            "versions de l'application : l'origine, et la version corrigée."
         )
 
-        avant = VGroup(
-            etiquette("Version d'origine", taille=23, couleur=GRAY),
-            donnee("HTTP 200", taille=40, couleur=ERR),
-            corps("Le jeton est accepté", taille=24, couleur=INK),
-        ).arrange(DOWN, buff=0.16)
-        apres = VGroup(
-            etiquette("Version corrigée", taille=23, couleur=GRAY),
-            donnee("HTTP 401", taille=40, couleur=SEC),
-            corps("Le jeton est refusé", taille=24, couleur=INK),
-        ).arrange(DOWN, buff=0.16)
+        def reponse(code, texte, couleur):
+            r = VGroup(
+                donnee(code, taille=34, couleur=couleur),
+                corps(texte, taille=24, couleur=couleur),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.04)
+            return r
 
-        ca, cb = egaliser(carte(avant, marge=0.34), carte(apres, marge=0.34))
-        duo = VGroup(ca, cb).arrange(RIGHT, buff=1.0, aligned_edge=UP)
-        duo.next_to(jeton, DOWN, buff=0.55)
+        rep1 = reponse("HTTP 200", "jeton accepté", ERR)
+        rep1.next_to(origine, RIGHT, buff=0.45)
+        rep2 = reponse("HTTP 401", "jeton refusé", PRIM)
+        rep2.next_to(corrigee, RIGHT, buff=0.45)
 
-        self.play(FadeIn(ca, shift=UP * 0.1), run_time=0.5)
+        # Le jeton voyage : une copie part vers chaque cible.
+        f1 = Arrow(jeton.get_right(), origine.get_left(), buff=0.12,
+                   color=INK, stroke_width=4, max_tip_length_to_length_ratio=0.08)
+        f2 = Arrow(jeton.get_right(), corrigee.get_left(), buff=0.12,
+                   color=INK, stroke_width=4, max_tip_length_to_length_ratio=0.08)
+        pastille = Square(side_length=0.22, stroke_width=0, fill_color=INK,
+                          fill_opacity=1).move_to(jeton.get_right())
+
+        self.play(GrowArrow(f1), run_time=0.5)
+        self.play(MoveAlongPath(pastille, f1), run_time=0.6)
+        self.remove(pastille)
+        self.play(origine[0].animate.set_stroke(ERR, width=4), FadeIn(rep1, shift=LEFT * 0.15),
+                  run_time=0.5)
         self.pause(
-            "Envoyé à la version d'origine : HTTP 200. L'application l'accepte. "
-            "C'est un contournement d'authentification, démontré, pas supposé."
+            "Version d'origine : HTTP 200. L'application accepte un jeton sans "
+            "signature. C'est un contournement complet de l'authentification, "
+            "démontré, pas supposé."
         )
-        self.play(FadeIn(cb, shift=UP * 0.1), run_time=0.5)
+        pastille.move_to(jeton.get_right())
+        self.play(GrowArrow(f2), run_time=0.5)
+        self.play(MoveAlongPath(pastille, f2), run_time=0.6)
+        self.remove(pastille)
+        self.play(corrigee[0].animate.set_stroke(PRIM, width=4),
+                  FadeIn(rep2, shift=LEFT * 0.15), run_time=0.5)
         self.pause(
-            "Le même jeton, envoyé à la version corrigée : 401. "
-            "La correction est prouvée par la même expérience qui prouvait la faille."
+            "Le même jeton, envoyé à la version corrigée : 401, refusé. La "
+            "correction est prouvée par la même expérience qui prouvait la faille."
         )
 
-        src = etiquette(
-            "preuve : reports/contre-audit/jwt-fonctionnel-origine.json et -corrige.json",
-            taille=22, couleur=GRAY,
-        )
-        tenir_dans_cadre(src, limite=5.9)
-        src.next_to(duo, DOWN, buff=0.45)
-        if src.get_bottom()[1] < -3.0:
-            src.shift(UP * (-3.0 - src.get_bottom()[1]))
-        self.play(FadeIn(src), run_time=0.4)
+        src = source("preuve : reports/contre-audit/jwt-fonctionnel-*.json")
+        self.play(FadeIn(src), run_time=0.3)
         self.pause(
-            "Les deux réponses sont enregistrées dans le dépôt. C'est ce que nous "
-            "appelons une preuve : rejouable par un tiers."
+            "Les deux réponses sont enregistrées dans le dépôt. Une preuve, pour "
+            "nous, c'est ce qu'un tiers peut rejouer."
         )
 
 
-class D09_Corrections(MaSlide):
-    index, section = 9, "Corrections"
+class D08_AvantApres(MaSlide):
+    """Les corrections réduisent le risque sans rien casser."""
+
+    index, section, partie = 8, "Corrections", "preuves"
 
     def construct(self):
-        t = titre("Avant / après, à périmètre constant", taille=42, couleur=INK)
-        t.to_edge(UP, buff=0.75)
-        st = sous_titre("Même image de base, même base de vulnérabilités", taille=27)
-        st.next_to(t, DOWN, buff=0.26)
-        self.add(t, st)
+        tete = bandeau("Corriger sans casser", "preuves")
+        self.add(tete)
 
-        maxi = 124
-        avant_b = barre(124, maxi, largeur=6.4, hauteur=0.42, couleur=WARN)
-        apres_b = barre(105, maxi, largeur=6.4, hauteur=0.42, couleur=SEC)
+        # --- Colonne gauche : 124 -> 105, à base constante.
+        gauche_titre = etiquette("Scan Trivy, même base de vulnérabilités",
+                                 taille=22, couleur=PRIM)
+        LARG = 4.5
 
-        l1 = VGroup(
-            etiquette("Avant", taille=23, couleur=GRAY), avant_b,
-            donnee("124", taille=30, couleur=INK),
-        ).arrange(RIGHT, buff=0.4)
-        l2 = VGroup(
-            etiquette("Après", taille=23, couleur=GRAY), apres_b,
-            donnee("105", taille=30, couleur=INK),
-        ).arrange(RIGHT, buff=0.4)
-        bloc = VGroup(l1, l2).arrange(DOWN, buff=0.5, aligned_edge=LEFT)
-        bloc.next_to(st, DOWN, buff=0.6)
+        def ligne(nom, val, coul):
+            lab = corps(nom, taille=26, couleur=INK)
+            bar = Rectangle(width=LARG * val / 124, height=0.5, stroke_width=0,
+                            fill_color=coul, fill_opacity=1)
+            num = donnee(str(val), taille=34, couleur=coul)
+            lab.move_to([-6.0, 0, 0], aligned_edge=LEFT)
+            bar.move_to([-4.6, 0, 0], aligned_edge=LEFT)
+            num.next_to(bar, RIGHT, buff=0.2)
+            return VGroup(lab, bar, num)
 
-        self.add(bloc)
-        for b in (avant_b, apres_b):
-            plein = b[1]
-            cible = plein.copy()
-            plein.stretch_to_fit_width(0.001)
-            plein.align_to(b[0], LEFT)
-            self.play(Transform(plein, cible), run_time=0.5)
+        avant = ligne("Avant", 124, INK)
+        apres = ligne("Après", 105, PRIM)
+        gauche = VGroup(gauche_titre, avant, apres).arrange(DOWN, aligned_edge=LEFT, buff=0.35)
+        gauche.next_to(tete, DOWN, buff=0.6).align_to(tete, LEFT)
+        for l in (avant, apres):
+            l[1].set_x(-4.6, direction=LEFT)
+            l[2].next_to(l[1], RIGHT, buff=0.2)
+
+        for l in (avant, apres):
+            barre = l[1]
+            self.play(FadeIn(l[0]), GrowFromEdge(barre, LEFT), FadeIn(l[2]),
+                      run_time=0.6)
+        delta = VGroup(
+            donnee("−19", taille=40, couleur=PRIM),
+            corps("détections · 0 ajoutée", taille=26, couleur=GRAY),
+        ).arrange(RIGHT, buff=0.3)
+        delta.next_to(gauche, DOWN, buff=0.4).align_to(tete, LEFT)
+        self.play(FadeIn(delta, shift=UP * 0.1), run_time=0.5)
         self.pause(
-            "124 détections avant corrections, 105 après, sur la même base. "
-            "Dix-neuf détections supprimées."
+            "Avant corrections, 124 détections ; après, 105. Dix-neuf de moins, "
+            "toutes grâce aux corrections, et aucune nouvelle."
         )
 
-        detail = corps(
-            "19 supprimées, toutes par les corrections.  0 ajoutée.",
-            taille=27, couleur=SEC,
-        )
-        detail.next_to(bloc, DOWN, buff=0.5)
-        self.play(Write(detail), run_time=0.6)
+        pourquoi = VGroup(
+            Line(UP, DOWN, color=INK, stroke_width=4).set_height(0.42),
+            corps("124, pas 98 : base Trivy mise à jour", taille=24, couleur=INK),
+        ).arrange(RIGHT, buff=0.25)
+        pourquoi.next_to(delta, DOWN, buff=0.4).align_to(tete, LEFT)
+        if pourquoi.get_bottom()[1] < -2.75:
+            pourquoi.shift(UP * (-2.75 - pourquoi.get_bottom()[1]))
+        self.play(FadeIn(pourquoi), run_time=0.5)
         self.pause(
-            "Le point important : aucune détection nouvelle. Corriger n'a rien cassé "
-            "ni rien introduit."
+            "Pourquoi 124 et non les 98 du premier scan ? Parce que la base de "
+            "vulnérabilités de Trivy a été mise à jour entre-temps. Nous avons "
+            "rescanné l'image d'origine le même jour que la corrigée : comparer "
+            "98 et 105 aurait mélangé deux effets."
         )
 
-        avert = corps(
-            "Pourquoi 124 et non 98 ? La base Trivy a changé entre le 20 octobre\n"
-            "et le 4 novembre. Comparer 98 et 105 serait malhonnête.",
-            taille=24, couleur=WARN, line_spacing=0.8,
-        )
-        avert.next_to(detail, DOWN, buff=0.4)
-        if avert.get_bottom()[1] < -3.0:
-            avert.shift(UP * (-3.0 - avert.get_bottom()[1]))
-        self.play(FadeIn(avert), run_time=0.6)
+        # --- Colonne droite : la non-régression.
+        droite = VGroup(etiquette("Non-régression", taille=22, couleur=PRIM))
+        for val, leg in [("417 / 417", "tests serveur"),
+                         ("545 / 545", "tests d'intégration API"),
+                         ("0 erreur", "TypeScript et ESLint")]:
+            droite.add(VGroup(donnee(val, taille=36, couleur=INK),
+                              corps(leg, taille=23, couleur=GRAY)
+                              ).arrange(DOWN, aligned_edge=LEFT, buff=0.04))
+        droite.arrange(DOWN, aligned_edge=LEFT, buff=0.3)
+        droite.move_to([2.6, 0, 0], aligned_edge=LEFT).align_to(gauche, UP)
+        sep = Line(UP, DOWN, color=LINE, stroke_width=1.5).set_height(4.6)
+        sep.move_to([2.15, droite.get_top()[1] - 2.3, 0])
+        self.play(Create(sep), FadeIn(droite, lag_ratio=0.2, shift=UP * 0.1), run_time=0.9)
+        note = corps("7 tests JWT inversés", taille=24, couleur=GRAY)
+        note.next_to(droite, DOWN, buff=0.3).align_to(droite, LEFT)
+        self.play(FadeIn(note), run_time=0.4)
         self.pause(
-            "Nous avons rescanné l'image d'origine le même jour que la corrigée. "
-            "Sans cette précaution, nous aurions annoncé une baisse de 98 à 105, "
-            "qui aurait mélangé l'effet des corrections et celui de la base."
+            "Une correction de sécurité qui casse l'application n'en est pas une. "
+            "Les deux suites de tests passent intégralement. Une nuance, que nous "
+            "disons plutôt que de la cacher : sept tests de Juice Shop vérifiaient "
+            "que l'attaque JWT réussissait. Nous les avons inversés."
         )
 
 
-class D10_NonRegression(MaSlide):
-    index, section = 10, "Non-régression"
+class D09_CI(MaSlide):
+    """Le contrôle préventif mis à l'épreuve : cas T06."""
+
+    index, section, partie = 9, "CI bloquante", "preuves"
 
     def construct(self):
-        t = titre("Corriger sans casser", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        self.add(t)
-
-        tests = [
-            ("Tests serveur", "417 / 417", SEC),
-            ("Tests d'intégration API", "545 / 545", SEC),
-            ("TypeScript et ESLint", "aucune erreur", SEC),
-        ]
-        bloc = VGroup()
-        for nom, val, coul in tests:
-            n = corps(nom, taille=27, couleur=INK)
-            v = donnee(val, taille=30, couleur=coul)
-            n.move_to([-4.6, 0, 0], aligned_edge=LEFT)
-            v.move_to([2.2, 0, 0], aligned_edge=LEFT)
-            bloc.add(VGroup(n, v))
-        bloc.arrange(DOWN, buff=0.38, aligned_edge=LEFT)
-        encadre = carte(bloc, marge=0.4)
-        encadre.next_to(t, DOWN, buff=0.7)
-
-        self.play(FadeIn(encadre, shift=UP * 0.1), run_time=0.7)
-        self.pause(
-            "Une correction de sécurité qui casse l'application n'est pas une "
-            "correction. Les deux suites de tests passent intégralement."
-        )
-
-        nuance = corps(
-            "Sept tests ont été inversés : ils attendaient que l'attaque JWT\n"
-            "réussisse. C'est l'effet voulu — et nous le disons.",
-            taille=25, couleur=WARN, line_spacing=0.8,
-        )
-        nuance.next_to(encadre, DOWN, buff=0.5)
-        if nuance.get_bottom()[1] < -3.0:
-            nuance.shift(UP * (-3.0 - nuance.get_bottom()[1]))
-        self.play(FadeIn(nuance), run_time=0.6)
-        self.pause(
-            "Nous signalons une nuance plutôt que de la masquer : sept tests de "
-            "Juice Shop vérifiaient que les attaques JWT fonctionnaient, puisque "
-            "ce sont des défis pédagogiques. Les corriger les fait échouer : "
-            "nous les avons inversés et nous l'écrivons."
-        )
-
-
-class D11_CIBloquante(MaSlide):
-    index, section = 11, "CI bloquante"
-
-    def construct(self):
-        t = titre("Le contrôle bloque-t-il vraiment ?", taille=42, couleur=INK)
-        t.to_edge(UP, buff=0.75)
-        st = sous_titre("Cas T06 : réintroduire volontairement une dépendance vulnérable",
-                        taille=26)
-        st.next_to(t, DOWN, buff=0.26)
-        self.add(t, st)
+        tete = bandeau("La CI bloque-t-elle vraiment ?", "preuves")
+        st = etiquette("Cas T06 · 6 novembre 2026", taille=22, couleur=GRAY)
+        st.next_to(tete, DOWN, buff=0.3).align_to(tete, LEFT)
+        self.add(tete, st)
 
         etapes = [
-            ("1", "Une PR rétablit\njsonwebtoken 0.4.0", INK),
-            ("2", "Audit Trivy échoue\n6 alertes, 1 CRITICAL", WARN),
-            ("3", "Fusion tentée\npar un administrateur", INK),
-            ("4", "HTTP 405\nFusion refusée", ERR),
+            ("Pull request", "faille réintroduite", INK, PAPER, INK),
+            ("Audit Trivy", "1 CRITICAL", ERR, PAPER, ERR),
+            ("Fusion", "par un admin", INK, PAPER, INK),
+            ("HTTP 405", "refusée", PAPER, ERR, ERR),
         ]
-        cartes = VGroup()
-        for num, txt, coul in etapes:
-            n = donnee(num, taille=24, couleur=coul)
-            c = corps(txt, taille=22, couleur=INK, line_spacing=0.8)
-            cartes.add(carte(VGroup(n, c).arrange(DOWN, buff=0.14), marge=0.26))
-        cartes.arrange(RIGHT, buff=0.26)
-        cartes.scale_to_fit_width(12.5)
-        cartes.next_to(st, DOWN, buff=0.6)
+        noeuds = VGroup()
+        for nom, desc, coul_txt, fond, bord in etapes:
+            c = VGroup(
+                corps(nom, taille=28, couleur=coul_txt, weight=BOLD),
+                corps(desc, taille=23, couleur=coul_txt if fond == ERR else GRAY,
+                      line_spacing=0.85),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.1)
+            b = boite(c, bord=bord, fond=fond, marge=0.24)
+            noeuds.add(b)
+        hauteur = max(n.height for n in noeuds)
+        for n in noeuds:
+            n[0].stretch_to_fit_width(2.55).stretch_to_fit_height(hauteur)
+            n[1].align_to(n[0], LEFT).shift(RIGHT * 0.24)
+        noeuds.arrange(RIGHT, buff=0.62)
+        noeuds.next_to(st, DOWN, buff=0.7).set_x(0.1)
+        fleches = VGroup(*[
+            Arrow(noeuds[i].get_right(), noeuds[i + 1].get_left(), buff=0.06,
+                  color=GRAY, stroke_width=4, max_tip_length_to_length_ratio=0.3)
+            for i in range(3)
+        ])
 
-        for c in cartes:
-            self.play(FadeIn(c, shift=UP * 0.1), run_time=0.4)
+        for i, n in enumerate(noeuds):
+            anims = [FadeIn(n, shift=RIGHT * 0.15)]
+            if i:
+                anims.insert(0, GrowArrow(fleches[i - 1]))
+            self.play(*anims, run_time=0.5)
+            if i == 1:
+                self.pause(
+                    "Dire qu'une CI bloque ne suffit pas : nous l'avons éprouvée. "
+                    "Une pull request réintroduit la version vulnérable de "
+                    "jsonwebtoken. Le contrôle Audit Trivy échoue."
+                )
+        self.play(Indicate(noeuds[3], color=ERR, scale_factor=1.06), run_time=0.6)
+
+        citation = donnee('"2 of 2 required status checks are failing."',
+                          taille=24, couleur=INK)
+        citation.next_to(noeuds, DOWN, buff=0.55).align_to(noeuds, LEFT)
+        tenir_dans_cadre(citation, limite=6.2)
+        self.play(FadeIn(citation), run_time=0.4)
         self.pause(
-            "Affirmer qu'une CI bloque ne suffit pas : nous l'avons mis à "
-            "l'épreuve. Une pull request réintroduit une dépendance vulnérable "
-            "connue, et un administrateur tente de la fusionner."
+            "Un administrateur tente la fusion : GitHub répond 405, fusion refusée. "
+            "Le contrôle n'est pas décoratif : il tient, même face à un "
+            "administrateur."
         )
 
-        verdict = donnee('HTTP 405 — "2 of 2 required status checks are failing."',
-                         taille=25, couleur=ERR)
-        verdict.next_to(cartes, DOWN, buff=0.55)
-        tenir_dans_cadre(verdict)
-        self.play(Write(verdict), run_time=0.8)
+        limite = VGroup(
+            Line(UP, DOWN, color=INK, stroke_width=4).set_height(0.42),
+            corps("Limite : le propriétaire peut lever la protection.", taille=24, couleur=INK),
+        ).arrange(RIGHT, buff=0.25)
+        limite.next_to(citation, DOWN, buff=0.4).align_to(noeuds, LEFT)
+        if limite.get_bottom()[1] < -2.75:
+            limite.shift(UP * (-2.75 - limite.get_bottom()[1]))
+        self.play(FadeIn(limite), run_time=0.5)
         self.pause(
-            "GitHub refuse la fusion, même à un administrateur. Le contrôle n'est "
-            "pas décoratif : c'est un contrôle préventif qui tient."
-        )
-
-        lim = corps(
-            "Limite assumée : le propriétaire du dépôt pourrait désactiver\n"
-            "la protection. Un contrôle technique ne remplace pas une règle.",
-            taille=23, couleur=GRAY, line_spacing=0.8,
-        )
-        lim.next_to(verdict, DOWN, buff=0.38)
-        if lim.get_bottom()[1] < -3.0:
-            lim.shift(UP * (-3.0 - lim.get_bottom()[1]))
-        self.play(FadeIn(lim), run_time=0.5)
-        self.pause(
-            "Nous précisons la limite nous-mêmes : le propriétaire peut lever la "
-            "protection. C'est pourquoi la gouvernance ne peut pas reposer "
+            "Nous précisons la limite nous-mêmes : le propriétaire peut désactiver "
+            "la protection. C'est pourquoi la gouvernance ne peut pas reposer "
             "uniquement sur l'outil."
         )
 
 
-class D12_JitImprevu(MaSlide):
-    index, section = 12, "Jit"
+class D10_Jit(MaSlide):
+    """La plateforme imposée a disparu : mesure, substitution, ligne rouge."""
+
+    index, section, partie = 10, "Jit", "jit"
 
     def construct(self):
-        t = titre("L'imprévu : Jit a disparu", taille=46, couleur=INK)
-        t.to_edge(UP, buff=0.75)
-        self.add(t)
+        tete = bandeau("L'imprévu : Jit a disparu", "jit")
+        self.add(tete)
 
-        faits = [
-            ("19 mai 2026", "Torq annonce le rachat de Jit", INK),
-            ("4–5 nov. 2026", "Sous-domaines en NXDOMAIN", WARN),
-            ("11 déc. 2026", "Mesure refaite : toujours inaccessible", ERR),
+        # --- Frise horizontale de trois dates.
+        dates = [
+            ("19 mai 2026", "rachat par Torq"),
+            ("4–5 nov. 2026", "DNS : introuvable"),
+            ("11 déc. 2026", "TLS refusé"),
         ]
-        bloc = VGroup()
-        for date, txt, coul in faits:
-            d = donnee(date, taille=24, couleur=coul)
-            c = corps(txt, taille=25, couleur=INK)
-            d.move_to([-5.7, 0, 0], aligned_edge=LEFT)
-            c.move_to([-2.5, 0, 0], aligned_edge=LEFT)
-            bloc.add(VGroup(d, c))
-        bloc.arrange(DOWN, buff=0.32, aligned_edge=LEFT)
-        encadre = carte(bloc, marge=0.34)
-        encadre.next_to(t, DOWN, buff=0.6)
-
-        self.play(FadeIn(encadre, shift=UP * 0.1), run_time=0.7)
+        rail = Line([-6.0, 0, 0], [6.0, 0, 0], color=LINE, stroke_width=3)
+        rail.next_to(tete, DOWN, buff=0.45).set_x(0.1)
+        jalons = VGroup()
+        for i, (d, txt) in enumerate(dates):
+            x = -6.0 + 0.1 + i * 4.4
+            dernier = i == 2
+            p = Circle(radius=0.12, stroke_color=ERR if dernier else INK, stroke_width=3,
+                       fill_color=ERR if dernier else PAPER, fill_opacity=1)
+            p.move_to([x, rail.get_y(), 0])
+            t = VGroup(donnee(d, taille=23, couleur=ERR if dernier else INK),
+                       corps(txt, taille=22, couleur=GRAY, line_spacing=0.8)
+                       ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+            t.next_to(p, DOWN, buff=0.18).align_to(p, LEFT)
+            jalons.add(VGroup(p, t))
+        self.play(Create(rail), run_time=0.4)
+        for j in jalons:
+            self.play(FadeIn(j, shift=UP * 0.1), run_time=0.35)
         self.pause(
             "Le sujet imposait Jit. En cours de projet, la plateforme est devenue "
-            "injoignable : ses sous-domaines n'existent plus dans le DNS. Torq "
-            "l'avait rachetée en mai."
+            "injoignable : rachetée par Torq en mai, ses sous-domaines ont disparu "
+            "du DNS en novembre, et au 11 décembre le site refuse toujours la "
+            "connexion. Mesures datées, script rejouable dans le dépôt."
         )
 
-        preuve = corps(
-            "Vérifié avec un résolveur public : ce n'est pas notre réseau.\n"
-            "Script rejouable : scripts/check-jit.ps1",
-            taille=24, couleur=GRAY, line_spacing=0.8,
-        )
-        preuve.next_to(encadre, DOWN, buff=0.42)
-        self.play(FadeIn(preuve), run_time=0.5)
+        # --- Ce que la substitution couvre, et ce qu'elle ne couvre pas.
+        couvert = VGroup(etiquette("Plan Jit reproduit", taille=22, couleur=PRIM))
+        for outil, role in [("Semgrep", "analyse statique"),
+                            ("OSV-Scanner", "dépendances"),
+                            ("Gitleaks", "secrets"),
+                            ("KICS", "infrastructure")]:
+            o = donnee(outil, taille=23, couleur=INK)
+            r = corps(role, taille=22, couleur=GRAY)
+            r.move_to(o.get_left() + RIGHT * 2.45, aligned_edge=LEFT)
+            couvert.add(VGroup(o, r))
+        couvert.arrange(DOWN, aligned_edge=LEFT, buff=0.1)
+        manque = VGroup(etiquette("Non reproduit", taille=22, couleur=GRAY))
+        for f in ["déduplication entre outils", "priorisation, backlog",
+                  "PR de remédiation"]:
+            manque.add(corps(f, taille=23, couleur=GRAY))
+        manque.arrange(DOWN, aligned_edge=LEFT, buff=0.1)
+        bas = VGroup(couvert, manque).arrange(RIGHT, buff=1.6, aligned_edge=UP)
+        bas.next_to(jalons, DOWN, buff=0.4).align_to(tete, LEFT)
+        self.play(FadeIn(couvert, lag_ratio=0.15), run_time=0.7)
+        self.play(FadeIn(manque, lag_ratio=0.15), run_time=0.5)
+
+        regle = VGroup(
+            Line(UP, DOWN, color=PRIM, stroke_width=6).set_height(0.45),
+            corps("Jamais présenté comme un résultat Jit.",
+                  taille=26, couleur=INK, weight=BOLD),
+        ).arrange(RIGHT, buff=0.25)
+        regle.next_to(bas, DOWN, buff=0.3).align_to(tete, LEFT)
+        tenir_dans_cadre(regle, limite=6.3)
+        if regle.get_bottom()[1] < -2.75:
+            regle.shift(UP * (-2.75 - regle.get_bottom()[1]))
+        self.play(FadeIn(regle, shift=UP * 0.1), run_time=0.5)
         self.pause(
-            "Nous avons contre-vérifié avec le résolveur de Cloudflare, pour "
-            "écarter un filtrage de l'école. Et nous avons écrit un script, pour "
-            "que la mesure soit rejouable et datée plutôt que racontée."
-        )
-
-        regle = corps(
-            "Nous ne présentons aucun résultat comme un résultat Jit.",
-            taille=27, couleur=ERR,
-        )
-        regle.next_to(preuve, DOWN, buff=0.42)
-        if regle.get_bottom()[1] < -3.0:
-            regle.shift(UP * (-3.0 - regle.get_bottom()[1]))
-        self.play(Write(regle), run_time=0.7)
-        self.pause(
-            "C'est notre ligne rouge. Nous avons reproduit les contrôles du plan "
-            "Jit avec les outils open source qu'il orchestrait, et nous le disons "
-            "ainsi — jamais « Jit a trouvé »."
-        )
-
-
-class D13_Substitution(MaSlide):
-    index, section = 13, "Substitution"
-
-    def construct(self):
-        t = titre("Ce que la substitution couvre", taille=44, couleur=INK)
-        t.to_edge(UP, buff=0.75)
-        self.add(t)
-
-        couvert = VGroup(
-            etiquette("Reproduit", taille=23, couleur=SEC),
-            corps("Semgrep — analyse statique", taille=23, couleur=INK),
-            corps("OSV-Scanner — dépendances", taille=23, couleur=INK),
-            corps("Gitleaks — secrets", taille=23, couleur=INK),
-            corps("KICS — infrastructure", taille=23, couleur=INK),
-            corps("Trivy — Dockerfile", taille=23, couleur=INK),
-        ).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
-
-        absent = VGroup(
-            etiquette("Non reproduit", taille=23, couleur=ERR),
-            corps("Backlog centralisé", taille=23, couleur=GRAY),
-            corps("Déduplication entre outils", taille=23, couleur=GRAY),
-            corps("Priorisation des constats", taille=23, couleur=GRAY),
-            corps("Graphe de contexte", taille=23, couleur=GRAY),
-            corps("PR de remédiation", taille=23, couleur=GRAY),
-        ).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
-
-        duo = VGroup(*egaliser(carte(couvert, marge=0.32), carte(absent, marge=0.32)))
-        duo.arrange(RIGHT, buff=0.7, aligned_edge=UP)
-        duo.next_to(t, DOWN, buff=0.55)
-
-        self.play(FadeIn(duo[0], shift=RIGHT * 0.12), run_time=0.5)
-        self.pause(
-            "À gauche, les cinq contrôles du plan « Minimal Viable Security » de "
-            "Jit, que nous avons reproduits avec les outils qu'il orchestrait."
-        )
-        self.play(FadeIn(duo[1], shift=LEFT * 0.12), run_time=0.5)
-        self.pause(
-            "À droite, ce que nous n'avons pas : les fonctions propres à la "
-            "plateforme. Nous préférons énoncer ce manque plutôt que de laisser "
-            "croire à une équivalence."
-        )
-
-        note = corps(
-            "Substitution validée oralement par l'encadrant le 6 novembre 2026.\n"
-            "Trace écrite demandée — [À JOINDRE PAR L'ÉQUIPE]",
-            taille=24, couleur=WARN, line_spacing=0.8,
-        )
-        note.next_to(duo, DOWN, buff=0.45)
-        if note.get_bottom()[1] < -3.0:
-            note.shift(UP * (-3.0 - note.get_bottom()[1]))
-        self.play(FadeIn(note), run_time=0.5)
-        self.pause(
-            "La substitution a été validée à l'oral par notre encadrant. Nous en "
-            "demandons une trace écrite, parce qu'un critère de validité qui "
-            "repose sur un souvenir n'est pas vérifiable."
+            "Nous avons reproduit le plan de Jit avec les outils open source qu'il "
+            "orchestrait. Ce que la plateforme ajoutait, déduplication, "
+            "priorisation, PR automatiques, nous ne l'avons pas, et nous le disons. "
+            "Notre ligne rouge : jamais « Jit a trouvé ». La substitution a été "
+            "validée à l'oral ; nous en demandons la trace écrite."
         )
