@@ -1,8 +1,0 @@
-# This file is used internally by FFMPEG.
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/151669302_1078719393_3703058926.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_3224987038_3391406122.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_1073783440_3537362095.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_1964336806_1197598078.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_2430909341_2335839058.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_2836769380_4278056702.mp4'
-file 'file:C:/Users/hp/Desktop/5eme_annee/COMPLIANCE/Projet/presentation/media/videos/partie1/720p30/partial_movie_files/D05_ScanInitial/1959534363_2430909341_1008284099.mp4'

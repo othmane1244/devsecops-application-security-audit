@@ -1,48 +1,31 @@
-"""Diapos 1 à 7 : garde, sommaire, sujet, méthode, scan initial, triage, constats."""
+"""Diapos 1 à 6 : garde, sommaire, problématique, cible et méthode,
+du scan aux constats, les trois constats.
+
+Trois couleurs seulement : l'encre (et ses gris), le bleu PRIM pour ce qui est
+démontré, le rouge ERR pour le danger. Voir theme.py.
+"""
 from pathlib import Path
 
-from manim import (
-    DOWN,
-    LEFT,
-    RIGHT,
-    UL,
-    UP,
-    UR,
-    Create,
-    FadeIn,
-    GrowFromCenter,
-    GrowFromEdge,
-    ImageMobject,
-    LaggedStart,
-    Line,
-    Transform,
-    VGroup,
-    Write,
-    config,
-)
+from manim import *  # noqa: F401,F403
 
 from base import MaSlide
 from theme import (
     ERR,
-    MIN_TEXT,
     GRAY,
     INK,
     LINE,
+    MIN_TEXT,
+    PAPER,
+    PARTIES,
     PRIM,
-    SEC,
-    WARN,
-    barre,
-    carte,
+    bandeau,
     corps,
-    egaliser,
     donnee,
     etiquette,
     filet,
-    pastille,
     pastille_personne,
-    sous_titre,
+    source,
     surtitre,
-    egaliser_largeur,
     tenir_dans_cadre,
     titre,
 )
@@ -59,8 +42,8 @@ class D01_Garde(MaSlide):
         larg = config.frame_width
 
         # --- En-tête : les deux établissements, séparés par un filet.
-        # Les deux logos n'ont pas le meme rapport : on egalise la marge
-        # laterale et on aligne leurs centres, sinon l'un touche le bord.
+        # Les deux logos n'ont pas le même rapport : on égalise la marge
+        # latérale et on aligne leurs centres, sinon l'un touche le bord.
         MARGE, HAUT = 0.42, 0.34
         ensa = ImageMobject(str(ASSETS / "ensa-logo.png"))
         ensa.scale_to_fit_height(0.88)
@@ -69,8 +52,7 @@ class D01_Garde(MaSlide):
         ensa.to_corner(UL, buff=MARGE).shift(DOWN * HAUT)
         usms.to_corner(UR, buff=MARGE).shift(DOWN * HAUT)
         usms.match_y(ensa)
-        # Le filet se place SOUS le plus bas des deux logos : a hauteur fixe,
-        # il traversait le logo ENSA (defaut vu a l'image, pas dans le code).
+        # Le filet se place SOUS le plus bas des deux logos.
         bas_logos = min(ensa.get_bottom()[1], usms.get_bottom()[1])
         trait_haut = Line(
             LEFT * (larg / 2 - 0.45), RIGHT * (larg / 2 - 0.45),
@@ -109,21 +91,19 @@ class D01_Garde(MaSlide):
         self.play(FadeIn(phrase, shift=UP * 0.12), run_time=0.5)
         self.play(GrowFromCenter(souligne), run_time=0.45)
 
-        # --- Auteurs et encadrant, en deux colonnes comme la maquette.
+        # --- Auteurs et encadrant, en deux colonnes.
         gauche = VGroup(
             surtitre("Réalisé par"),
             VGroup(
-                pastille_personne("YA", "AIT KARROUM Youssef", True),
-                pastille_personne("OA", "ALIOUALI Othmane", True),
+                pastille_personne("OA", "OTHMANE ALIOUALI", True),
+                pastille_personne("YA", "AIT KARROUM YOUSSEF", True),
             ).arrange(RIGHT, buff=0.3),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
         droite = VGroup(
             surtitre("Encadré par"),
-            pastille_personne("??", "[À REMPLACER : encadrant]"),
+            pastille_personne("AZ", "Abdelhadi ZINEDDINE"),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
         gens = VGroup(gauche, droite).arrange(RIGHT, buff=0.9, aligned_edge=DOWN)
-        # On vise une largeur confortable, pas la largeur maximale : une page
-        # de garde qui touche les deux marges se lit comme un debordement.
         if gens.width > larg - 2.0:
             gens.scale_to_fit_width(larg - 2.0)
         gens.next_to(souligne, DOWN, buff=0.62)
@@ -142,8 +122,6 @@ class D01_Garde(MaSlide):
             LEFT * (larg / 2 - 0.45), RIGHT * (larg / 2 - 0.45),
             color=PRIM, stroke_width=4,
         ).to_edge(DOWN, buff=0.72)
-        # Le filet se cale a distance fixe du bloc des personnes : sinon un
-        # grand vide s'installe entre les deux (mesure : 125 px avant).
         ECART = 0.95
         cible = gens.get_bottom()[1] - ECART
         base.shift(UP * (cible - base.get_top()[1]))
@@ -169,317 +147,358 @@ class D01_Garde(MaSlide):
 
 
 class D02_Sommaire(MaSlide):
+    """Quatre parties, numérotées. Le numéro revient dans le pied de page."""
+
     index, section = 2, "Sommaire"
 
     def construct(self):
-        t = titre("Sommaire", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        self.add(t)
+        tete = bandeau("Sommaire")
+        self.add(tete)
 
         lignes = [
-            ("01", "Le sujet et la cible", "Juice Shop v20.3.0, figée par digest", "03"),
-            ("02", "Méthode d'audit", "Détecter, prouver, corriger, décider", "04"),
-            ("03", "Le scan initial", "98 détections, toutes triées à la main", "05"),
-            ("04", "Détecté n'est pas exploitable", "Le cœur du travail de triage", "06"),
-            ("05", "Les trois constats prouvés", "F-001, F-002, F-003", "07"),
-            ("06", "Les corrections", "Contre-audit et non-régression", "09"),
-            ("07", "La CI bloquante", "Une fusion réellement refusée", "11"),
-            ("08", "Jit : l'imprévu", "Plateforme inaccessible, substitution", "13"),
-            ("09", "Conformité et gouvernance", "CWE, OWASP, ISO 27001, NIST SSDF", "15"),
-            ("10", "La décision", "Non livrable : un verdict structurel", "17"),
+            ("demarche", "Problématique, cible et méthode",
+             "Détecter n'est pas prouver", "03 – 06"),
+            ("preuves", "Prouver, corriger, bloquer",
+             "Un jeton forgé, une CI qui refuse la fusion", "07 – 09"),
+            ("jit", "L'imprévu Jit",
+             "Plateforme inaccessible, plan reproduit", "10"),
+            ("gouvernance", "Conformité et décision",
+             "Référentiels, exceptions, verdict, limites", "11 – 15"),
         ]
 
-        groupe = VGroup()
-        for num, titre_l, precision, page in lignes:
-            n = donnee(num, taille=24, couleur=PRIM)
-            ti = corps(titre_l, taille=26, couleur=INK)
-            pr = corps(precision, taille=22, couleur=GRAY)
-            pg = donnee(page, taille=22, couleur=GRAY)
-            # Colonnes alignées : positions fixes, pas d'empilement approximatif.
-            n.move_to([-6.1, 0, 0], aligned_edge=LEFT)
-            ti.move_to([-5.4, 0, 0], aligned_edge=LEFT)
-            pr.move_to([-0.4, 0, 0], aligned_edge=LEFT)
-            pg.move_to([6.15, 0, 0], aligned_edge=RIGHT)
-            ligne = VGroup(n, ti, pr, pg)
-            trait = filet(largeur=12.4, couleur=LINE, epaisseur=0.8)
-            trait.next_to(ligne, DOWN, buff=0.12)
-            groupe.add(VGroup(ligne, trait))
+        rangs = VGroup()
+        for cle, nom, precision, pages in lignes:
+            num = donnee(PARTIES[cle][0], taille=54, couleur=PRIM)
+            textes = VGroup(
+                corps(nom, taille=32, couleur=INK, weight=BOLD),
+                corps(precision, taille=24, couleur=GRAY),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+            num.move_to([-5.75, 0, 0], aligned_edge=LEFT)
+            textes.move_to([-3.95, 0, 0], aligned_edge=LEFT)
+            pg = donnee(pages, taille=24, couleur=GRAY)
+            pg.move_to([6.1, 0, 0], aligned_edge=RIGHT)
+            trait = filet(largeur=12.1).next_to(VGroup(num, textes), DOWN, buff=0.2)
+            trait.align_to(num, LEFT)
+            rangs.add(VGroup(num, textes, pg, trait))
 
-        groupe.arrange(DOWN, buff=0.1, aligned_edge=LEFT)
-        groupe.next_to(t, DOWN, buff=0.35)
-        # Mesurer plutôt que deviner : le pied de page occupe le bas du cadre,
-        # la liste doit s'arrêter nettement au-dessus.
-        PLANCHER = -2.95
-        if groupe.get_bottom()[1] < PLANCHER:
-            hauteur_dispo = groupe.get_top()[1] - PLANCHER
-            groupe.scale_to_fit_height(hauteur_dispo)
-            groupe.next_to(t, DOWN, buff=0.35)
+        rangs.arrange(DOWN, buff=0.34, aligned_edge=LEFT)
+        rangs.next_to(tete, DOWN, buff=0.55)
+        rangs.shift(RIGHT * (tete.get_left()[0] - rangs[0][0].get_left()[0]))
 
-        self.play(FadeIn(groupe, lag_ratio=0.06, shift=UP * 0.08), run_time=1.2)
+        for r in rangs:
+            self.play(
+                FadeIn(r[0], shift=RIGHT * 0.2),
+                FadeIn(r[1], shift=RIGHT * 0.2),
+                FadeIn(r[2]),
+                Create(r[3]),
+                run_time=0.45,
+            )
         self.pause(
-            "Dix sections. Nous insistons sur trois moments : le triage, qui "
-            "distingue une détection d'un risque réel ; la CI, qui prouve que le "
-            "contrôle bloque vraiment ; et la conformité, qui relie tout cela aux "
-            "référentiels du module."
+            "Quatre parties. D'abord la problématique et notre démarche ; puis "
+            "les preuves et les corrections ; l'imprévu Jit ; enfin la conformité "
+            "et la décision de livraison. Le numéro de partie reste affiché en bas "
+            "de chaque diapo."
         )
 
 
-class D03_Sujet(MaSlide):
-    index, section = 3, "Le sujet"
+class D03_Problematique(MaSlide):
+    """La question du projet, posée avant toute réponse."""
+
+    index, section, partie = 3, "Problématique", "demarche"
 
     def construct(self):
-        t = titre("La cible auditée", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        st = sous_titre(
-            "Une application volontairement vulnérable, figée pour être reproductible.",
-            taille=27,
-        )
-        st.next_to(t, DOWN, buff=0.28)
-        self.add(t, st)
+        tete = bandeau("Problématique", "demarche")
+        self.add(tete)
 
+
+        # 2. LA question : grande, bordée d'un trait bleu, c'est ce qu'on retient.
+        question = VGroup(
+            corps("Comment décider, preuves à l'appui,", taille=44,
+                  couleur=INK, weight=BOLD),
+            corps("si elle peut être livrée ?", taille=44,
+                  couleur=PRIM, weight=BOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
+        trait = Line(UP, DOWN, color=PRIM, stroke_width=8)
+        trait.set_height(question.height + 0.2)
+        q = VGroup(trait, question).arrange(RIGHT, buff=0.4)
+        q.next_to(tete, DOWN, buff=0.8).align_to(tete, LEFT)
+        self.play(Create(trait), run_time=0.4)
+        self.play(Write(question), run_time=1.2)
+        self.pause(
+            "Juice Shop, comme toute application moderne, assemble des centaines "
+            "de composants écrits par d'autres. Notre question est simple à poser : "
+            "comment décider, preuves à l'appui, si elle peut être livrée ?"
+        )
+
+        # 3. Trois sous-questions = trois étapes, en colonnes séparées de filets.
+        sous = [
+            ("1", "Détecter", "Que contient l'image ?"),
+            ("2", "Prouver", "Qu'est-ce qui est exploitable ?"),
+            ("3", "Décider", "Livrer ou bloquer ?"),
+        ]
+        cols = VGroup()
+        for num, verbe, txt in sous:
+            col = VGroup(
+                donnee(num, taille=30, couleur=PRIM),
+                corps(verbe, taille=32, couleur=INK, weight=BOLD),
+                corps(txt, taille=25, couleur=GRAY, line_spacing=0.85),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
+            cols.add(col)
+        cols.next_to(q, DOWN, buff=0.9)
+        x0 = tete.get_left()[0]
+        for i, c in enumerate(cols):
+            c.set_x(x0 + i * 4.15, direction=LEFT)
+        seps = VGroup(*[
+            Line(UP, DOWN, color=LINE, stroke_width=1.5)
+            .set_height(cols.height).move_to(
+                [cols[i + 1].get_left()[0] - 0.35, cols.get_y(), 0])
+            for i in range(2)
+        ])
+        # Le mot qu'aucun outil ne fait à notre place : souligné.
+        souligne = Line(cols[1][1].get_corner(DL), cols[1][1].get_corner(DR),
+                        color=PRIM, stroke_width=4).shift(DOWN * 0.08)
+
+        for i, c in enumerate(cols):
+            anims = [FadeIn(c, shift=UP * 0.15)]
+            if i:
+                anims.append(Create(seps[i - 1]))
+            self.play(*anims, run_time=0.5)
+        self.play(Create(souligne), run_time=0.4)
+        self.pause(
+            "Elle se décompose en trois. Détecter : que contient vraiment l'image ? "
+            "Prouver : parmi les alertes, lesquelles sont réellement exploitables ? "
+            "C'est l'étape qu'aucun outil ne fait à notre place. Et décider : "
+            "livrer ou bloquer, selon quel cadre : OWASP, la loi 05-20, la DNSSI."
+        )
+
+
+class D04_CibleMethode(MaSlide):
+    """La cible, figée ; la méthode, en quatre temps."""
+
+    index, section, partie = 4, "Cible et méthode", "demarche"
+
+    def construct(self):
+        tete = bandeau("Cible et méthode", "demarche")
+        self.add(tete)
+
+        # --- Colonne gauche : fiche d'identité de la cible.
         faits = [
-            ("Application", "OWASP Juice Shop v20.3.0", PRIM),
-            ("Image", "bkimminich/juice-shop", INK),
-            ("Digest", "sha256:cea5a4af4aac…", GRAY),
-            ("Trivy", "0.76.0, épinglé par digest", INK),
-            ("Exécution", "127.0.0.1 uniquement, jamais exposée", SEC),
+            ("Application", "OWASP Juice Shop v20.3.0"),
+            ("Digest", "sha256:cea5a4af4aac…"),
+            ("Scanner", "Trivy 0.76.0"),
+            ("Exécution", "127.0.0.1, jamais exposée"),
         ]
-        bloc = VGroup()
-        for cle, val, coul in faits:
+        fiche = VGroup(etiquette("La cible", taille=22, couleur=PRIM))
+        for cle, val in faits:
             k = etiquette(cle, taille=22, couleur=GRAY)
-            v = donnee(val, taille=25, couleur=coul)
-            k.move_to([-5.6, 0, 0], aligned_edge=LEFT)
-            v.move_to([-2.9, 0, 0], aligned_edge=LEFT)
-            bloc.add(VGroup(k, v))
-        bloc.arrange(DOWN, buff=0.3, aligned_edge=LEFT)
-        encadre = carte(bloc)
-        encadre.next_to(st, DOWN, buff=0.5)
+            v = donnee(val, taille=23, couleur=INK)
+            k.move_to([-6.0, 0, 0], aligned_edge=LEFT)
+            v.move_to([-3.45, 0, 0], aligned_edge=LEFT)
+            rang = VGroup(k, v)
+            trait = Line([-6.0, 0, 0], [0.4, 0, 0], color=LINE, stroke_width=1)
+            trait.next_to(rang, DOWN, buff=0.14).align_to(k, LEFT)
+            fiche.add(VGroup(rang, trait))
+        fiche.arrange(DOWN, aligned_edge=LEFT, buff=0.2)
+        fiche.next_to(tete, DOWN, buff=0.55).align_to(tete, LEFT)
 
-        self.play(FadeIn(encadre, shift=UP * 0.1), run_time=0.8)
+        self.play(FadeIn(fiche, lag_ratio=0.1, shift=UP * 0.08), run_time=1.0)
         self.pause(
-            "Juice Shop est une application d'entraînement de l'OWASP, "
-            "délibérément vulnérable. Deux précautions : la version est figée par "
-            "digest, donc nos résultats sont rejouables ; et elle n'a jamais écouté "
-            "ailleurs que sur la boucle locale."
+            "La cible : Juice Shop, l'application d'entraînement de l'OWASP, "
+            "vulnérable par conception. La version est figée par son digest, donc "
+            "nos résultats sont rejouables ; et elle n'a jamais écouté ailleurs "
+            "que sur la boucle locale."
         )
 
-        note = corps(
-            "Auditer une application vulnérable par conception change la question :\n"
-            "non pas « reste-t-il des failles ? », mais « lesquelles sont prouvées,\n"
-            "lesquelles sont corrigeables, et que décide-t-on ? »",
-            taille=25, couleur=WARN,
-        )
-        note.next_to(encadre, DOWN, buff=0.45)
-        # Garde-fou : la note ne doit pas chevaucher le pied de page.
-        if note.get_bottom()[1] < -3.0:
-            note.shift(UP * (-3.0 - note.get_bottom()[1]))
-        self.play(FadeIn(note), run_time=0.6)
+        # --- Colonne droite : la méthode, en frise verticale.
+        etapes = [("Détecter", ""), ("Prouver", ""), ("Corriger", ""), ("Décider", "")]
+        frise = VGroup(etiquette("La méthode", taille=22, couleur=PRIM))
+        points = VGroup()
+        for i, (nom, desc) in enumerate(etapes):
+            cle = i == 1
+            point = Circle(radius=0.13, stroke_color=PRIM, stroke_width=3,
+                           fill_color=PRIM if cle else PAPER, fill_opacity=1)
+            txt = corps(nom, taille=32, couleur=PRIM if cle else INK, weight=BOLD)
+            frise.add(VGroup(point, txt).arrange(RIGHT, buff=0.3))
+            points.add(point)
+        frise.arrange(DOWN, aligned_edge=LEFT, buff=0.36)
+        frise.move_to([1.15, 0, 0], aligned_edge=LEFT).align_to(fiche, UP)
+        if frise.get_right()[0] > 6.3:
+            frise.scale_to_fit_width(6.3 - frise.get_left()[0])
+            frise.align_to(fiche, UP)
+        rail = Line(points[0].get_center(), points[-1].get_center(),
+                    color=LINE, stroke_width=3)
+        self.play(FadeIn(frise[0]), run_time=0.3)
+        self.play(Create(rail), run_time=0.4)
+        for r in frise[1:]:
+            self.play(FadeIn(r, shift=RIGHT * 0.15), run_time=0.35)
+
+        regle = VGroup(
+            Line(UP, DOWN, color=ERR, stroke_width=6).set_height(0.42),
+            corps("Sévérité élevée ≠ faille prouvée.",
+                  taille=27, couleur=INK, weight=BOLD),
+        ).arrange(RIGHT, buff=0.3)
+        regle.next_to(VGroup(fiche, frise), DOWN, buff=0.5).align_to(tete, LEFT)
+        if regle.get_bottom()[1] < -2.75:
+            regle.shift(UP * (-2.75 - regle.get_bottom()[1]))
+        self.play(FadeIn(regle, shift=UP * 0.1), run_time=0.5)
         self.pause(
-            "C'est le point que nous voulons faire comprendre d'emblée : sur une "
-            "telle cible, compter les alertes n'a aucun sens. Ce qui compte, c'est "
-            "ce qu'on prouve et ce qu'on décide."
+            "Notre méthode tient en quatre temps. Le deuxième, prouver, est celui "
+            "que les outils ne font pas à notre place : un scanner signale, il ne "
+            "démontre pas. D'où notre règle, écrite avant les scans : une sévérité "
+            "élevée ne prouve pas l'exposition."
         )
 
 
-class D04_Methode(MaSlide):
-    index, section = 4, "Méthode"
+class D05_Triage(MaSlide):
+    """Du scan aux constats : 98 détections, 84 failles distinctes, 3 prouvées."""
+
+    index, section, partie = 5, "Scan et triage", "demarche"
 
     def construct(self):
-        t = titre("Quatre étapes, une règle", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        self.add(t)
+        tete = bandeau("98 détections, 3 constats", "demarche")
+        self.add(tete)
 
+        # --- La répartition : une seule barre empilée, proportionnelle.
+        rep = [("CRITICAL", 11, ERR), ("HIGH", 27, INK),
+               ("MEDIUM", 49, GRAY), ("LOW", 11, LINE)]
+        total = sum(v for _, v, _ in rep)
+        LARG = 12.2
+        segs, legs = VGroup(), VGroup()
+        for nom, val, coul in rep:
+            r = Rectangle(width=LARG * val / total, height=0.42, stroke_width=2,
+                          stroke_color=PAPER, fill_color=coul, fill_opacity=1)
+            segs.add(r)
+        segs.arrange(RIGHT, buff=0)
+        segs.next_to(tete, DOWN, buff=0.85).set_x(0.1)
+        for nom, val, coul in rep:
+            carre = Square(side_length=0.2, stroke_color=GRAY, stroke_width=1,
+                           fill_color=coul, fill_opacity=1)
+            legs.add(VGroup(carre, donnee(str(val), taille=24,
+                                          couleur=ERR if nom == "CRITICAL" else INK),
+                            etiquette(nom, taille=22, couleur=GRAY)
+                            ).arrange(RIGHT, buff=0.12))
+        legs.arrange(RIGHT, buff=0.55)
+        legs.next_to(segs, UP, buff=0.18).align_to(segs, LEFT)
+        self.play(
+            LaggedStart(*[GrowFromEdge(s, LEFT) for s in segs], lag_ratio=0.6),
+            FadeIn(legs, lag_ratio=0.3), run_time=1.4,
+        )
+        self.pause(
+            "Le premier scan Trivy, le 20 octobre : 98 détections, dont 11 "
+            "critiques. Un scanner s'arrête là. Pour nous, c'est le point de départ."
+        )
+
+        # --- L'entonnoir : trois chiffres, deux filtres.
         etapes = [
-            ("01", "Détecter", "Trivy : image, dépendances,\nsecrets, configurations", PRIM),
-            ("02", "Prouver", "Lire le code, suivre l'appel,\nforger un jeton", PRIM),
-            ("03", "Corriger", "Puis contre-auditer\net rejouer les tests", SEC),
-            ("04", "Décider", "Critères fixés avant\nles scans", WARN),
+            ("98", "détections", INK),
+            ("84", "failles distinctes", INK),
+            ("3", "constats prouvés", ERR),
         ]
-        cartes = VGroup()
-        for num, nom, desc, coul in etapes:
-            n = donnee(num, taille=26, couleur=coul)
-            no = corps(nom, taille=30, couleur=INK)
-            de = corps(desc, taille=22, couleur=GRAY, line_spacing=0.8)
-            inner = VGroup(n, no, de).arrange(DOWN, buff=0.18)
-            cartes.add(carte(inner, marge=0.3))
-        cartes.arrange(RIGHT, buff=0.3)
-        cartes.scale_to_fit_width(12.4)
-        cartes.next_to(t, DOWN, buff=0.7)
+        blocs = VGroup()
+        for val, leg, coul in etapes:
+            b = VGroup(
+                donnee(val, taille=80, couleur=coul),
+                corps(leg, taille=24, couleur=GRAY, line_spacing=0.85),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+            blocs.add(b)
+        blocs.next_to(segs, DOWN, buff=1.25)
+        for i, b in enumerate(blocs):
+            b.set_x(-5.9 + i * 4.6, direction=LEFT)
 
-        for i, c in enumerate(cartes):
-            self.play(FadeIn(c, shift=UP * 0.12), run_time=0.35)
+        filtres = [
+            "doublons retirés",
+            "exploitable ?",
+        ]
+        fleches, notes = VGroup(), VGroup()
+        for i in range(2):
+            x0 = blocs[i][0].get_right()[0] + 0.25
+            x1 = blocs[i + 1].get_left()[0] - 0.25
+            y = blocs[i][0].get_y()
+            f = Arrow([x0, y, 0], [x1, y, 0], buff=0, color=PRIM, stroke_width=4,
+                      max_tip_length_to_length_ratio=0.12)
+            n = corps(filtres[i], taille=22, couleur=PRIM, line_spacing=0.8)
+            if n.width > (x1 - x0):
+                n.scale_to_fit_width(x1 - x0)
+            n.next_to(f, UP, buff=0.14)
+            fleches.add(f)
+            notes.add(n)
+
+        self.play(FadeIn(blocs[0], shift=UP * 0.1), run_time=0.4)
+        self.play(GrowArrow(fleches[0]), FadeIn(notes[0]), run_time=0.5)
+        self.play(FadeIn(blocs[1], shift=UP * 0.1), run_time=0.4)
         self.pause(
-            "Notre méthode tient en quatre temps. Le deuxième est celui que les "
-            "outils ne font pas à notre place : prouver. Un scanner signale, il ne "
-            "démontre pas."
+            "Premier filtre, mécanique : une même faille porte souvent plusieurs "
+            "noms, un CVE, un avis GitHub, un avis Debian. Une fois rapprochés, "
+            "il reste 84 failles distinctes."
         )
-
-        regle = corps(
-            "La règle qui gouverne tout : une sévérité élevée ne prouve pas "
-            "l'exposition.",
-            taille=27, couleur=ERR,
-        )
-        regle.next_to(cartes, DOWN, buff=0.6)
-        src = etiquette(
-            "plan d'action, politique de priorité — annexe-criteres-livraison.md",
-            taille=22, couleur=GRAY,
-        )
-        tenir_dans_cadre(src, limite=5.9)
-        src.next_to(regle, DOWN, buff=0.22)
-        if src.get_bottom()[1] < -3.0:
-            VGroup(regle, src).shift(UP * (-3.0 - src.get_bottom()[1]))
-
-        self.play(Write(regle), run_time=0.7)
-        self.play(FadeIn(src), run_time=0.4)
+        self.play(GrowArrow(fleches[1]), FadeIn(notes[1]), run_time=0.5)
+        self.play(FadeIn(blocs[2], shift=UP * 0.1), run_time=0.4)
         self.pause(
-            "Cette phrase vient de notre plan d'action, écrit avant les scans. "
-            "Elle nous interdit de présenter une alerte CRITICAL comme une preuve "
-            "de vulnérabilité exploitable."
+            "Second filtre, le vrai travail d'audit : pour chacune, trois questions. "
+            "La fonction vulnérable est-elle appelée ? L'entrée est-elle contrôlée "
+            "par un utilisateur ? Les conditions de l'avis sont-elles réunies ? "
+            "Résultat : trois constats démontrés. Les autres sont documentés comme "
+            "risques résiduels, avec leurs limites."
         )
+        src = source("reports/trivy-image-initial.json")
+        self.play(FadeIn(src), run_time=0.3)
+        self.pause("Le rapport brut est dans le dépôt : chacun peut recompter.")
 
 
-class D05_ScanInitial(MaSlide):
-    index, section = 5, "Scan initial"
+class D06_Constats(MaSlide):
+    """Trois constats, tous sur la chaîne d'authentification JWT."""
+
+    index, section, partie = 6, "Constats", "demarche"
 
     def construct(self):
-        t = titre("Le scan initial", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        st = sous_titre("20 octobre 2026 — 98 détections, toutes triées à la main", taille=27)
-        st.next_to(t, DOWN, buff=0.26)
-        self.add(t, st)
-
-        # Les barres *dessinent* la répartition : le mouvement porte la mesure.
-        donnees = [("CRITICAL", 11, ERR), ("HIGH", 27, WARN),
-                   ("MEDIUM", 49, PRIM), ("LOW", 11, GRAY)]
-        maxi = 49
-        lignes, barres = VGroup(), []
-        for nom, val, coul in donnees:
-            lab = etiquette(nom, taille=22, couleur=coul)
-            b = barre(val, maxi, largeur=5.6, hauteur=0.3, couleur=coul)
-            num = donnee(str(val), taille=26, couleur=INK)
-            lab.move_to([-5.9, 0, 0], aligned_edge=LEFT)
-            b.move_to([-3.3, 0, 0], aligned_edge=LEFT)
-            num.move_to([3.1, 0, 0], aligned_edge=LEFT)
-            lignes.add(VGroup(lab, b, num))
-            barres.append(b)
-        lignes.arrange(DOWN, buff=0.42, aligned_edge=LEFT)
-        lignes.next_to(st, DOWN, buff=0.6)
-
-        self.add(lignes)
-        # Chaque barre se remplit depuis la gauche : on voit la proportion naître.
-        for b in barres:
-            plein = b[1]
-            cible = plein.copy()
-            plein.stretch_to_fit_width(0.001)
-            plein.align_to(b[0], LEFT)
-            self.play(Transform(plein, cible), run_time=0.35)
-        self.pause(
-            "98 détections au premier scan : 11 critiques, 27 élevées, 49 moyennes, "
-            "11 faibles. Nous les avons toutes examinées une par une — c'est ce "
-            "travail, et non le chiffre, qui fait l'audit."
-        )
-
-        tot = donnee("98 détections  ·  rapport : reports/trivy-image-initial.json",
-                     taille=24, couleur=GRAY)
-        tot.next_to(lignes, DOWN, buff=0.5)
-        if tot.get_bottom()[1] < -3.0:
-            tot.shift(UP * (-3.0 - tot.get_bottom()[1]))
-        self.play(FadeIn(tot), run_time=0.5)
-        self.pause(
-            "Le rapport brut est dans le dépôt : vous pouvez recompter. Nous avons "
-            "nous-mêmes revérifié ce total depuis le JSON."
-        )
-
-
-class D06_Triage(MaSlide):
-    index, section = 6, "Triage"
-
-    def construct(self):
-        t = titre("Détecté n'est pas exploitable", taille=44, couleur=INK)
-        t.to_edge(UP, buff=0.75)
-        self.add(t)
-
-        gauche = VGroup(
-            etiquette("Ce que dit Trivy", taille=23, couleur=GRAY),
-            donnee("CVE-2026-xxxxx", taille=26, couleur=ERR),
-            corps("Sévérité CRITICAL", taille=24, couleur=INK),
-            corps("Le paquet vulnérable\nest présent", taille=23, couleur=GRAY,
-                  line_spacing=0.8),
-        ).arrange(DOWN, buff=0.2)
-
-        droite = VGroup(
-            etiquette("Ce que nous vérifions", taille=23, couleur=GRAY),
-            corps("La fonction est-elle appelée ?", taille=24, couleur=INK),
-            corps("L'entrée est-elle contrôlée\npar un utilisateur ?", taille=23,
-                  couleur=INK, line_spacing=0.8),
-            corps("Les conditions de l'avis\nsont-elles réunies ?", taille=23,
-                  couleur=INK, line_spacing=0.8),
-        ).arrange(DOWN, buff=0.2)
-
-        c1, c2 = egaliser(carte(gauche, marge=0.32), carte(droite, marge=0.32))
-        duo = VGroup(c1, c2).arrange(RIGHT, buff=0.75, aligned_edge=UP)
-        duo.next_to(t, DOWN, buff=0.55)
-
-        self.play(FadeIn(c1, shift=RIGHT * 0.15), run_time=0.5)
-        self.pause(
-            "À gauche, ce qu'un scanner produit : un identifiant, une sévérité, "
-            "la présence d'un paquet."
-        )
-        self.play(FadeIn(c2, shift=LEFT * 0.15), run_time=0.5)
-        self.pause(
-            "À droite, les trois questions que nous posons à chaque détection. "
-            "Y répondre demande de lire le code, pas de relire le rapport."
-        )
-
-        res = corps(
-            "Résultat : 3 constats démontrés, et des risques documentés "
-            "comme conditionnels.",
-            taille=26, couleur=SEC,
-        )
-        res.next_to(duo, DOWN, buff=0.5)
-        if res.get_bottom()[1] < -3.0:
-            res.shift(UP * (-3.0 - res.get_bottom()[1]))
-        self.play(Write(res), run_time=0.7)
-        self.pause(
-            "Sur 98 détections, trois seulement sont des constats que nous "
-            "démontrons. Les autres sont documentées avec leurs limites, "
-            "honnêtement : « mécanisme non confirmé » quand c'est le cas."
-        )
-
-
-class D07_Constats(MaSlide):
-    index, section = 7, "Constats"
-
-    def construct(self):
-        t = titre("Trois constats prouvés", taille=46, couleur=INK).to_edge(UP, buff=0.75)
-        st = sous_titre("Tous les trois sur la chaîne d'authentification JWT", taille=27)
-        st.next_to(t, DOWN, buff=0.26)
-        self.add(t, st)
+        tete = bandeau("Trois constats prouvés", "demarche")
+        st = etiquette("Chaîne d'authentification JWT", taille=22, couleur=GRAY)
+        st.next_to(tete, DOWN, buff=0.3).align_to(tete, LEFT)
+        self.add(tete, st)
 
         constats = [
-            ("F-001", "Confusion d'algorithmes",
-             "Aucune liste d'algorithmes autorisés :\nun jeton « alg: none » passe"),
-            ("F-002", "Clé privée codée en dur",
-             "La clé de signature est publique\ndans le dépôt amont depuis des années"),
-            ("F-003", "Jetons sans expiration",
-             "Aucun « expiresIn » :\nun jeton volé reste valide"),
+            ("F-001", "Critique", "Confusion\nd'algorithme",
+             "Jeton sans signature\naccepté",
+             "CVE-2015-9235"),
+            ("F-002", "Critique", "Clé privée\ncodée en dur",
+             "Clé de signature\npublique",
+             "CWE-321"),
+            ("F-003", "Élevée", "Jetons sans\nexpiration",
+             "Jeton valable\nà vie",
+             "CWE-613"),
         ]
-        bloc = VGroup()
-        for ref, nom, desc in constats:
-            r = donnee(ref, taille=28, couleur=ERR)
-            n = corps(nom, taille=27, couleur=INK)
-            d = corps(desc, taille=22, couleur=GRAY, line_spacing=0.8)
-            tete = VGroup(r, n).arrange(RIGHT, buff=0.4)
-            inner = VGroup(tete, d).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
-            bloc.add(carte(inner, marge=0.28))
-        egaliser_largeur(*bloc)
-        bloc.arrange(DOWN, buff=0.22, aligned_edge=LEFT)
-        bloc.next_to(st, DOWN, buff=0.45)
-        if bloc.get_bottom()[1] < -2.95:
-            bloc.scale_to_fit_height(abs(bloc.get_top()[1] - (-2.95)))
-            bloc.next_to(st, DOWN, buff=0.4)
+        cols = VGroup()
+        for ref, crit, nom, desc, cwe in constats:
+            rouge = crit == "Critique"
+            badge_t = etiquette(crit, taille=22, couleur=PAPER if rouge else ERR)
+            badge = RoundedRectangle(
+                corner_radius=0.06, width=badge_t.width + 0.3,
+                height=badge_t.height + 0.2, stroke_color=ERR, stroke_width=2,
+                fill_color=ERR if rouge else PAPER, fill_opacity=1,
+            )
+            badge_t.move_to(badge)
+            col = VGroup(
+                VGroup(donnee(ref, taille=34, couleur=INK),
+                       VGroup(badge, badge_t)).arrange(RIGHT, buff=0.3),
+                corps(nom, taille=30, couleur=INK, weight=BOLD, line_spacing=0.85),
+                corps(desc, taille=26, couleur=GRAY, line_spacing=0.85),
+                donnee(cwe, taille=22, couleur=PRIM),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
+            haut = Line(LEFT, RIGHT, color=ERR if rouge else INK, stroke_width=5)
+            haut.set_width(3.7)
+            haut.next_to(col, UP, buff=0.25).align_to(col, LEFT)
+            cols.add(VGroup(haut, col))
+        cols.arrange(RIGHT, buff=0.55, aligned_edge=UP)
+        cols.next_to(st, DOWN, buff=0.5).align_to(tete, LEFT)
+        if cols.width > 12.6:
+            cols.scale_to_fit_width(12.6).align_to(tete, LEFT)
 
-        for c in bloc:
-            self.play(FadeIn(c, shift=UP * 0.1), run_time=0.4)
+        for c in cols:
+            self.play(Create(c[0]), FadeIn(c[1], shift=UP * 0.12), run_time=0.5)
         self.pause(
-            "Les trois constats portent sur la même chaîne : l'authentification "
-            "par jeton. F-002 est le plus parlant — la clé privée qui signe les "
-            "jetons est publiée dans le dépôt. Qui la lit peut se faire passer "
-            "pour n'importe qui."
+            "Trois constats, tous sur la même chaîne : l'authentification par jeton. "
+            "F-001, le vérificateur accepte un jeton sans signature. F-002, la clé "
+            "privée qui signe les jetons est écrite dans le code public : qui la lit "
+            "peut se faire passer pour n'importe qui. F-003, les jetons n'expirent "
+            "jamais. Deux critiques, une élevée."
         )

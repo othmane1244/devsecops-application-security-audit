@@ -1,0 +1,65 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D07_Preuve\\7a8b4802f0a0889d.mp4",
+      "rev_file": "slides\\files\\D07_Preuve\\7a8b4802f0a0889d.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Nous forgeons un jeton dont l'en-tête annonce « aucun algorithme » : autrement dit, un jeton sans signature. Nous l'envoyons à deux versions de l'application : l'origine, et la version corrigée.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D07_Preuve\\eceea58ffce97406.mp4",
+      "rev_file": "slides\\files\\D07_Preuve\\eceea58ffce97406.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Version d'origine : HTTP 200. L'application accepte un jeton sans signature. C'est un contournement complet de l'authentification, démontré, pas supposé.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D07_Preuve\\18a0a882389bf9ba.mp4",
+      "rev_file": "slides\\files\\D07_Preuve\\18a0a882389bf9ba.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Le même jeton, envoyé à la version corrigée : 401, refusé. La correction est prouvée par la même expérience qui prouvait la faille.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D07_Preuve\\af193ca86cc1f5d9.mp4",
+      "rev_file": "slides\\files\\D07_Preuve\\af193ca86cc1f5d9.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

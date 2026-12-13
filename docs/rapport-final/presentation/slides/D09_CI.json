@@ -1,0 +1,51 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D09_CI\\7a8b4802f0a0889d.mp4",
+      "rev_file": "slides\\files\\D09_CI\\7a8b4802f0a0889d.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Dire qu'une CI bloque ne suffit pas : nous l'avons éprouvée. Une pull request réintroduit la version vulnérable de jsonwebtoken. Le contrôle Audit Trivy échoue.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D09_CI\\8e2bdaa0be92b386.mp4",
+      "rev_file": "slides\\files\\D09_CI\\8e2bdaa0be92b386.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Un administrateur tente la fusion : GitHub répond 405, fusion refusée. Le contrôle n'est pas décoratif : il tient, même face à un administrateur.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D09_CI\\dc56327243e79370.mp4",
+      "rev_file": "slides\\files\\D09_CI\\dc56327243e79370.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

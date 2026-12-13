@@ -1,0 +1,65 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D05_Triage\\786b44dacbf73f08.mp4",
+      "rev_file": "slides\\files\\D05_Triage\\786b44dacbf73f08.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Le premier scan Trivy, le 20 octobre : 98 détections, dont 11 critiques. Un scanner s'arrête là. Pour nous, c'est le point de départ.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D05_Triage\\8fe536c22609739c.mp4",
+      "rev_file": "slides\\files\\D05_Triage\\8fe536c22609739c.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Premier filtre, mécanique : une même faille porte souvent plusieurs noms, un CVE, un avis GitHub, un avis Debian. Une fois rapprochés, il reste 84 failles distinctes.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D05_Triage\\91c8c99fa09f2b3c.mp4",
+      "rev_file": "slides\\files\\D05_Triage\\91c8c99fa09f2b3c.mp4"
+    },
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Second filtre, le vrai travail d'audit : pour chacune, trois questions. La fonction vulnérable est-elle appelée ? L'entrée est-elle contrôlée par un utilisateur ? Les conditions de l'avis sont-elles réunies ? Résultat : trois constats démontrés. Les autres sont documentés comme risques résiduels, avec leurs limites.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides\\files\\D05_Triage\\4f98944f1c7f2667.mp4",
+      "rev_file": "slides\\files\\D05_Triage\\4f98944f1c7f2667.mp4"
+    }
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "background_color": "white"
+}

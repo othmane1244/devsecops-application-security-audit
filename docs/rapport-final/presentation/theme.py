@@ -72,10 +72,29 @@ GRAY = ManimColor("#55555E")    # texte secondaire (7,4:1 sur blanc)
 LINE = ManimColor("#D4D4DA")    # bordures et trame de points
 TILE = ManimColor("#F6F6F8")    # aplat des cartes
 
-PRIM = ManimColor("#0015A8")    # accent principal : le projet, ce qui est démontré
-SEC = ManimColor("#00765C")     # succès / validation (5,6:1)
-ERR = ManimColor("#B8180A")     # erreur / danger (7,0:1)
-WARN = ManimColor("#8A4A00")    # avertissement, réserve (6,4:1)
+# Trois couleurs, pas une de plus :
+#   INK (et ses gris)  : le texte, la structure ;
+#   PRIM, bleu profond : le projet, ce qui est démontré ou corrigé ;
+#   ERR, rouge         : le danger, ce qui est bloqué. Rien d'autre.
+PRIM = ManimColor("#0015A8")    # bleu (12,6:1 sur blanc)
+ERR = ManimColor("#B8180A")     # rouge (7,0:1)
+SEC = PRIM                      # anciens noms : le succès est dit en bleu
+WARN = INK                      # une réserve se dit en noir, pas en orange
+
+# Les quatre parties : un numéro et un nom, même couleur partout.
+PARTIES = {
+    "demarche": ("01", "Démarche"),
+    "preuves": ("02", "Preuves et corrections"),
+    "jit": ("03", "L'imprévu Jit"),
+    "gouvernance": ("04", "Conformité et décision"),
+}
+
+def teinte(couleur, force=0.10):
+    """Mélange la couleur avec du blanc : force=0.10 donne un fond pâle."""
+    return ManimColor.from_rgb(
+        tuple(1 - force * (1 - c) for c in couleur.to_rgb())
+    )
+
 
 # Plancher de lisibilité au projecteur. Imposé par le code, pas par discipline :
 # un texte à 15 px est illisible au fond d'une salle.
@@ -156,20 +175,58 @@ def filet(largeur=12.0, couleur=LINE, epaisseur=1.2):
                 stroke_width=epaisseur, color=couleur)
 
 
-def pied(index, section, total=19):
-    """Pied de page : section à gauche (accent PRIM), AMAN NN / TT à droite.
-
-    Le jury sait toujours où il en est.
-    """
+def pied(index, section, total=15, partie=""):
+    """Pied de page : « 02  PREUVES ET CORRECTIONS » à gauche, numéro de
+    page à droite. Le jury sait toujours où il en est."""
     groupe = VGroup()
-    gauche = etiquette(section, taille=22, couleur=PRIM)
-    droite = donnee("AMAN  {:02d} / {:02d}".format(index, total), taille=22, couleur=GRAY)
+    if partie:
+        num, nom = PARTIES[partie]
+        gauche = VGroup(
+            donnee(num, taille=22, couleur=PRIM),
+            etiquette(nom, taille=22, couleur=GRAY),
+        ).arrange(RIGHT, buff=0.25)
+    else:
+        gauche = etiquette(section, taille=22, couleur=GRAY)
+    droite = donnee("{:02d} / {:02d}".format(index, total), taille=22, couleur=INK)
     gauche.to_edge(DOWN, buff=0.28).to_edge(LEFT, buff=0.7)
     droite.to_edge(DOWN, buff=0.28).to_edge(RIGHT, buff=0.7)
-    ligne = filet(largeur=14.0).next_to(gauche, UP, buff=0.16)
+    ligne = filet(largeur=12.6).next_to(gauche, UP, buff=0.16)
     ligne.set_x(0)
     groupe.add(ligne, gauche, droite)
     return groupe
+
+
+def bandeau(titre_txt, partie="", taille=44):
+    """En-tête : un trait bleu court, le surtitre en petites capitales, puis
+    le titre. Calé en haut à gauche, toujours au même endroit."""
+    t = titre(titre_txt, taille=taille, couleur=INK)
+    if partie:
+        num, nom = PARTIES[partie]
+        trait = Line(LEFT * 0.3, RIGHT * 0.3, color=PRIM, stroke_width=6)
+        sur = VGroup(trait, etiquette(nom, taille=22, couleur=PRIM)).arrange(RIGHT, buff=0.2)
+        groupe = VGroup(sur, t).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
+    else:
+        groupe = VGroup(t)
+    groupe.to_corner(UP + LEFT, buff=0.62).shift(RIGHT * 0.1)
+    return groupe
+
+
+def source(txt, y=-2.62):
+    """Ligne de preuve, en bas de diapo : le fichier du dépôt qui fonde le
+    chiffre. Grise, discrète, mais toujours là."""
+    s = etiquette(txt, taille=22, couleur=GRAY)
+    tenir_dans_cadre(s, limite=6.1)
+    s.move_to([0, y, 0]).to_edge(LEFT, buff=0.8)
+    return s
+
+
+def chiffre_cle(valeur, legende, couleur=PRIM, taille=96, largeur_leg=3.6):
+    """Un grand chiffre et sa légende dessous : la donnée d'abord."""
+    v = donnee(valeur, taille=taille, couleur=couleur)
+    l = corps(legende, taille=24, couleur=GRAY, line_spacing=0.85)
+    if l.width > largeur_leg:
+        l.scale_to_fit_width(largeur_leg)
+    return VGroup(v, l).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
 
 
 def carte(contenu, marge=0.34, couleur_bord=LINE, remplissage=TILE, rayon=0.08):
@@ -287,7 +344,14 @@ def barre(valeur, maximum, largeur=5.0, hauteur=0.26, couleur=PRIM):
 
 
 def tenir_dans_cadre(mobj, limite=6.4):
-    """Réduit un objet qui dépasserait le cadre. On mesure, on ne devine pas."""
-    if mobj.get_right()[0] > limite or mobj.get_left()[0] < -limite:
-        mobj.scale_to_fit_width(2 * limite * 0.98)
+    """Réduit un objet trop LARGE pour le cadre ; ne l'agrandit jamais.
+
+    L'ancienne version testait la position plutôt que la largeur : un texte
+    court collé à la marge gauche était alors agrandi à toute la largeur.
+    """
+    maxi = 2 * limite * 0.98
+    if mobj.width > maxi:
+        gauche = mobj.get_left()
+        mobj.scale_to_fit_width(maxi)
+        mobj.move_to(gauche, aligned_edge=LEFT)
     return mobj
