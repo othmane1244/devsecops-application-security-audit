@@ -31,6 +31,27 @@ toujours **détection**, **preuve d’exploitabilité**, **correction vérifiée
   OSV-Scanner, Gitleaks, KICS), Jit étant inaccessible.
 - **Décision de livraison** argumentée à partir de critères fixés avant les scans.
 
+## Organisation du dépôt
+
+```text
+.
+├── livrables/          rendus de soutenance : rapport (Word, PDF, LaTeX) et présentation
+├── docs/               dossier d'audit
+│   ├── audit/          démarche ISO 19011 : cadrage, plan d'actions, synthèse direction
+│   ├── analysis/       triage : une fiche par paquet (01 à 22)
+│   ├── findings/       constats démontrés F-001 à F-003
+│   ├── jit/            plan Jit : accès bloqué, substitution, comparaison
+│   ├── secrets/ · misconfigurations/ · sbom/    contrôles Trivy complémentaires
+│   ├── ci/             liste des exceptions CI expirées
+│   └── *.md            rapport d'audit, contre-audit, conformité, décision de livraison
+├── reports/            sorties brutes des outils (JSON, SARIF), preuves de l'audit
+├── scripts/            scripts rejouables (contre-audit JWT, comparaison Trivy, plan Jit)
+└── .github/workflows/  contrôle de secrets (Gitleaks) sur ce dépôt
+```
+
+Les **livrables de soutenance** (rapport et présentation) sont décrits dans
+[`livrables/README.md`](livrables/README.md).
+
 ## Architecture
 
 ```mermaid
