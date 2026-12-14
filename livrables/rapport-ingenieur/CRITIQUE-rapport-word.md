@@ -19,7 +19,7 @@ grave. La dernière colonne indique ce que la version LaTeX fait à la place.
 
 | # | Défaut | Correction dans la version LaTeX |
 |---|---|---|
-| 7 | « Synthèse pour la direction » et « Actions attendues de la direction » adressées à une direction qui n'existe pas. Pour un jury, cela sonne faux. | Supprimé ; un **Abstract** avec mots-clés le remplace. |
+| 7 | « Synthèse pour la direction » et « Actions attendues de la direction » adressées à une direction qui n'existe pas. Pour un jury, cela sonne faux. | Supprimé. |
 | 8 | Tableaux de signatures vides et case « ☐ Accepter » : formulaire de cabinet, inhabituel dans un rapport de projet. | Supprimés ; la question de l'acceptation du risque est traitée dans le texte (chapitre 5). |
 | 9 | Pas de liste des figures ni de liste des tableaux, pourtant attendues dans un rapport ENSA. | Ajoutées. |
 | 10 | Pas de bibliographie : les sources sont une liste de puces en fin d'annexe, sans renvoi dans le texte. | Bibliographie biblatex de 20 références, citées dans le texte (`\cite`). |
