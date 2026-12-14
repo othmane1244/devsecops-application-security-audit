@@ -1,0 +1,218 @@
+\chapter{Notions théoriques}
+\label{ch:theorie}
+
+Ce chapitre rassemble les notions dont nous avons eu besoin pour mener
+l'audit. Nous les présentons dans l'ordre où elles interviennent : la
+démarche DevSecOps d'abord, puis la manière d'identifier et de mesurer une
+vulnérabilité, la nomenclature logicielle, le fonctionnement des jetons JWT
+et enfin les référentiels de conformité.
+
+\section{DevSecOps et « shift left »}
+
+Le DevSecOps consiste à intégrer la sécurité à chaque étape du cycle de
+développement, au lieu de la traiter par un audit en fin de projet. Son
+principe central, le \emph{shift left}, revient à déplacer les contrôles le
+plus tôt possible sur la chaîne : un défaut repéré au moment d'une
+\emph{pull request} coûte bien moins cher qu'un défaut découvert en
+production~\cite{nist-ssdf}.
+
+Concrètement, les contrôles automatiques sont exécutés dans l'intégration
+continue (CI) à chaque modification du code. Seuls, ils ne font que
+produire des rapports. Couplés à une \emph{protection de branche}, qui
+interdit de fusionner une modification tant que certains contrôles échouent,
+ils deviennent des contrôles préventifs. C'est cette combinaison que nous
+avons mise en place et testée (section~\ref{sec:ci}).
+
+\section{Les familles d'analyse de sécurité}
+
+On distingue plusieurs familles d'analyse, qui ne regardent pas la même
+chose. Le tableau~\ref{tab:familles} les résume, avec l'outil que nous avons
+utilisé pour chacune.
+
+\begin{table}[H]
+\centering
+\caption{Familles d'analyse de sécurité et outils utilisés}
+\label{tab:familles}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.6cm}Lp{3.4cm}@{}}
+\toprule
+Famille & Ce qui est analysé & Outil du projet \\
+\midrule
+SCA & Dépendances tierces et leurs vulnérabilités publiques & Trivy, OSV-Scanner \\
+SAST & Code source de l'application, sans l'exécuter & Semgrep \\
+Secrets & Clés, mots de passe et jetons présents dans le code ou l'image & Trivy, Gitleaks \\
+IaC & Dockerfile, Docker Compose, fichiers de déploiement & Trivy, KICS \\
+SBOM & Inventaire des composants livrés & Trivy (CycloneDX) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Aucune famille ne suffit seule. Trivy voit qu'une dépendance est vulnérable,
+mais il ne voit pas une injection SQL écrite dans le code de l'application :
+c'est le rôle de l'analyse statique. Inversement, un outil SAST ne sait rien
+des paquets du système d'exploitation de l'image. Nous en avons eu une
+illustration directe : les injections SQL de Juice Shop, invisibles pour
+Trivy, ont été trouvées par Semgrep (section~\ref{sec:jit}).
+
+\section{Identifier et mesurer une vulnérabilité}
+
+\subsection{CVE et CWE}
+
+Une \textbf{CVE} (\emph{Common Vulnerabilities and Exposures}) identifie une
+vulnérabilité précise dans un produit précis. Par exemple,
+CVE-2015-9235~\cite{nvd-cve-2015-9235} désigne un défaut de vérification de
+signature dans la bibliothèque \code{jsonwebtoken} avant la version~4.2.2.
+Une \textbf{CWE} (\emph{Common Weakness Enumeration})~\cite{cwe} décrit au
+contraire un \emph{type} de faiblesse, indépendamment du produit :
+CWE-321, par exemple, est « l'utilisation d'une clé cryptographique codée en
+dur ». Une même CWE peut donc correspondre à des milliers de CVE.
+
+\subsection{Le score CVSS}
+
+Le \textbf{CVSS} (\emph{Common Vulnerability Scoring System}) attribue à une
+vulnérabilité un score de 0 à 10~\cite{cvss31}. En version~3.1, le score de
+base se calcule à partir de huit métriques : le vecteur d'attaque (AV), la
+complexité (AC), les privilèges requis (PR), l'interaction d'un utilisateur
+(UI), la portée (S) et les impacts sur la confidentialité, l'intégrité et la
+disponibilité (C, I, A). Lorsque la portée ne change pas, le calcul est le
+suivant :
+\begin{align*}
+  \mathit{ISS} &= 1 - (1-C)(1-I)(1-A) \\
+  \mathit{Impact} &= 6{,}42 \times \mathit{ISS} \\
+  \textit{Exploitabilité} &= 8{,}22 \times AV \times AC \times PR \times UI \\
+  \mathit{Score} &= \mathrm{arrondi\_sup}\big(\min(\mathit{Impact} + \textit{Exploitabilité},\ 10)\big)
+\end{align*}
+où chaque métrique prend une valeur fixée par la spécification (par exemple
+$AV = 0{,}85$ pour une attaque par le réseau, $C = 0{,}56$ pour un impact
+élevé sur la confidentialité). Les scanners convertissent ensuite le score
+en niveau : CRITICAL à partir de 9,0, HIGH de 7,0 à 8,9, MEDIUM de 4,0 à 6,9
+et LOW en dessous.
+
+\begin{remarque}{Sévérité n'est pas exploitabilité}
+Le score CVSS d'un avis décrit le pire cas, dans l'absolu. Il ne dit pas si
+le code vulnérable est chargé par l'application, ni s'il est atteignable par
+un attaquant. Une alerte CRITICAL sur une fonction jamais appelée présente
+moins de risque qu'une alerte MEDIUM sur le chemin d'authentification. C'est
+le principe qui a guidé tout notre triage.
+\end{remarque}
+
+\section{Trivy et la nomenclature logicielle}
+
+Trivy~\cite{trivy} est un scanner libre développé par Aqua Security. Il
+analyse une image de conteneur, un système de fichiers ou un dépôt git. Pour
+une image, il commence par inventorier les composants installés (paquets du
+système et paquets npm, avec leur version exacte), puis il compare cet
+inventaire à une base de vulnérabilités mise à jour plusieurs fois par jour.
+Il sait aussi repérer des secrets et des erreurs de configuration.
+
+L'inventaire lui-même peut être exporté sous forme de \textbf{SBOM}
+(\emph{Software Bill of Materials}), c'est-à-dire la liste complète des
+composants d'un logiciel. Nous avons utilisé le format
+CycloneDX~\cite{cyclonedx}, un standard de l'OWASP. Le SBOM a un intérêt qui
+dépasse le scan du jour : lorsqu'une nouvelle vulnérabilité est publiée, il
+permet de savoir immédiatement si l'application est concernée, sans
+reconstruire ni rescanner l'image.
+
+Une conséquence de ce fonctionnement nous a beaucoup occupés : le résultat
+d'un scan dépend de la date de la base. La même image, scannée à deux dates
+différentes, peut donner deux résultats différents. Toute comparaison
+« avant / après » doit donc être faite avec la même base
+(section~\ref{sec:contre-audit}).
+
+\section{Les jetons JWT et leurs attaques}
+\label{sec:jwt}
+
+\subsection{Structure d'un jeton}
+
+Un JSON Web Token~\cite{rfc7519} sert à prouver l'identité d'un utilisateur
+sans que le serveur ait à conserver de session. Il se compose de trois
+parties encodées en base64url et séparées par des points
+(figure~\ref{fig:jwt}) : un en-tête, qui indique notamment l'algorithme de
+signature (\code{alg}), une charge utile, qui contient les informations sur
+l'utilisateur (identifiant, rôle, dates), et une signature calculée sur les
+deux premières parties~\cite{rfc7515}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  part/.style={draw=bleu, line width=0.7pt, minimum height=1.0cm, align=center, font=\small},
+  lab/.style={font=\footnotesize\itshape, text=gris}]
+  \node[part, fill=fond, text width=3.4cm] (h) {\textbf{En-tête}\\ \code{\{"alg":"RS256"\}}};
+  \node[part, fill=fond, text width=4.9cm, font=\small, right=0.25cm of h] (p) {\textbf{Charge utile}\\ \code{\{"email":"admin@...",}\\ \code{"role":"admin","exp":...\}}};
+  \node[part, fill=bleu!12, text width=3.4cm, right=0.25cm of p] (s) {\textbf{Signature}\\ RSA(clé privée)};
+  \node[lab, below=0.15cm of h] {base64url};
+  \node[lab, below=0.15cm of p] {base64url};
+  \node[lab, below=0.15cm of s] {calculée sur en-tête + charge};
+  \node at ($(h.east)!0.5!(p.west)$) {\textbf{.}};
+  \node at ($(p.east)!0.5!(s.west)$) {\textbf{.}};
+\end{tikzpicture}
+\caption{Les trois parties d'un jeton JWT signé en RS256}
+\label{fig:jwt}
+\end{figure}
+
+Le serveur fait confiance au contenu du jeton \emph{parce que} la signature
+est valide. Avec l'algorithme RS256, le jeton est signé avec une clé privée
+RSA que seul le serveur connaît, et vérifié avec la clé publique
+correspondante, qui peut être connue de tous.
+
+\subsection{Trois attaques classiques}
+
+Toute la sécurité repose donc sur deux conditions : la clé privée doit rester
+secrète, et le serveur doit refuser toute signature qui n'a pas été produite
+avec elle. Trois défauts classiques violent ces conditions
+(tableau~\ref{tab:attaques-jwt}) ; nous les avons tous les trois retrouvés
+dans Juice Shop.
+
+\begin{table}[H]
+\centering
+\caption{Attaques classiques contre les jetons JWT}
+\label{tab:attaques-jwt}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.2cm}Lp{1.6cm}@{}}
+\toprule
+Défaut & Principe de l'attaque & CWE \\
+\midrule
+Confusion d'algorithme & Le serveur lit l'algorithme dans l'en-tête du jeton, que l'attaquant contrôle. Il accepte alors \code{alg: none} (aucune signature) ou HS256, une signature HMAC calculée avec la clé publique RSA utilisée comme secret~\cite{mclean2015}. & CWE-347 \\
+Clé codée en dur & La clé privée figure dans le code source : quiconque lit le code peut signer un jeton valide. & CWE-321 \\
+Absence d'expiration & Le jeton ne porte pas de date \code{exp} : un jeton volé reste valable sans limite de temps. & CWE-613 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La confusion d'algorithme mérite une explication. HS256 est un algorithme
+symétrique : la même clé sert à signer et à vérifier. Si un serveur prévu
+pour RS256 accepte un jeton qui annonce HS256, il va vérifier la signature
+HMAC en utilisant comme secret\ldots{} sa clé publique RSA. Or cette clé est
+publique : l'attaquant peut donc calculer lui-même une signature que le
+serveur jugera valide. La parade consiste à fixer côté serveur la liste des
+algorithmes acceptés, sans jamais faire confiance à l'en-tête du jeton.
+
+\section{Cadre de conformité}
+
+Un audit gouverné ne se limite pas à exécuter des outils : il rattache chaque
+constat à des référentiels reconnus, pour que le défaut soit compréhensible
+par d'autres que les techniciens. Nous avons utilisé les référentiels du
+tableau~\ref{tab:referentiels}.
+
+\begin{table}[H]
+\centering
+\caption{Référentiels utilisés}
+\label{tab:referentiels}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{4.4cm}L@{}}
+\toprule
+Référentiel & Rôle dans l'audit \\
+\midrule
+OWASP Top 10 (2021)~\cite{owasp-top10} & Grandes catégories de risques web, par exemple A02 « Cryptographic Failures » \\
+OWASP ASVS 4.0.3~\cite{asvs} & Exigences vérifiables, par exemple V3.5.3 sur la protection des jetons \\
+ISO/IEC 27001:2022~\cite{iso27001} & Mesures de sécurité de l'annexe~A, par exemple A.8.28 « codage sécurisé » \\
+NIST SSDF (SP 800-218)~\cite{nist-ssdf} & Pratiques de développement sécurisé, par exemple PW.5.1 \\
+Loi 05-20 et décret 2-21-406~\cite{loi0520,decret2-21-406} & Cadre marocain de la cybersécurité : audit avant mise en exploitation, plan d'actions \\
+DNSSI 2023~\cite{dnssi} & Règles nationales, par exemple sur la gestion des clés \\
+Loi 09-08~\cite{loi0908} & Protection des données à caractère personnel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'article~4 de la loi~05-20 impose d'auditer un système d'information avant sa
+mise en exploitation, ce qui correspond exactement à une décision de
+livraison. Juice Shop n'étant pas un système d'une infrastructure
+d'importance vitale, nous utilisons ce cadre comme une référence de bonnes
+pratiques, et non comme une obligation légale qui s'appliquerait à lui.

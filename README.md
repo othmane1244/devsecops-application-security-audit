@@ -221,9 +221,33 @@ Signaler un problème : voir [SECURITY.md](SECURITY.md).
 ## Reproduire l’audit
 
 Environnement de référence : Windows, Docker Desktop et WSL 2 ; image `linux/amd64` ; accès à
-l’application en local uniquement. Les sections 1 à 9 refont l’audit initial pas à pas. Le
-contre-audit (image corrigée, avant/après, tests JWT) se rejoue avec les commandes et scripts
-du [contre-audit](docs/contre-audit.md), à partir du fork.
+l’application en local uniquement. Les sections 1 à 9 refont l’audit initial pas à pas ; la section 10 rejoue le
+contre-audit (image corrigée, avant/après, tests JWT), détaillé dans le
+[contre-audit](docs/contre-audit.md).
+
+### Versions exactes
+
+Toutes les images d’outils sont épinglées par digest : un autre auditeur
+obtient le même binaire.
+
+| Outil | Version | Référence exacte |
+|---|---|---|
+| Juice Shop audité | `v20.3.0` | `bkimminich/juice-shop@sha256:cea5a4af4aacee498c491491af0408934ec81d004035c0a02ef3e54395e3bf27` |
+| Juice Shop corrigé | branche `audit/corrections` du fork | image locale `juice-shop-corrige:audit-lock`, configuration `sha256:e250af150ea435fbf88757d976ecc962e4cc54ae0194e611370a9105b816c37d` |
+| Trivy | `0.76.0` | `aquasec/trivy@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222` |
+| Semgrep | `1.183.0` | `semgrep/semgrep@sha256:2e45517a85e13a9cca14a2a00df6bb48affd66b8ebfae1b0991cd57578362fb0` |
+| OSV-Scanner | `2.7.0` | `ghcr.io/google/osv-scanner@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0` |
+| Gitleaks | `8.30.1` | `zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` |
+| KICS | `2.2.0` | `checkmarx/kics@sha256:ef29dbac14b046b1ef65f3280646112e927a61781c5f01bca1aeb723e0b96003` |
+| Docker | `29.1.2` | Docker Desktop, WSL 2, stockage containerd |
+| Git | `2.52.0.windows.1` | — |
+| Node.js (scripts `.mjs`) | `24.14.1` | modules intégrés uniquement |
+| Python (`keycheck.py`) | 3.x | paquet `cryptography` ([requirements](scripts/requirements.txt)) |
+
+Prérequis Docker : Docker Desktop démarré avec le moteur WSL 2, plateforme
+`linux/amd64`, environ 5 Go d’espace libre (images, cache Trivy et archives
+`docker save` temporaires), accès réseau à Docker Hub et à
+`ghcr.io/aquasecurity/trivy-db` pour la première base.
 
 Image auditée : `bkimminich/juice-shop:v20.3.0`, Linux/amd64, 24 couches. Docker indique
 localement l’ID/RepoDigest
@@ -384,6 +408,49 @@ l’usage réel du paquet. **Statut final :** usage confirmé dans le code
 fork (`jsonwebtoken` 9.0.3, RS256 seul accepté). Les jetons forgés sont
 refusés (HTTP 401) et la CVE n’apparaît plus dans le scan de l’image corrigée
 ([contre-audit](docs/contre-audit.md)).
+
+### 10. Rejouer le contre-audit
+
+Le contre-audit compare l’image d’origine et l’image corrigée **avec la même
+base Trivy** : elle est téléchargée une fois, puis réutilisée avec
+`--skip-db-update`. Les deux images n’ont pas la même empreinte : l’image
+corrigée est un nouvel artefact (tableau des versions ci-dessus).
+
+Construire l’image corrigée depuis le fork :
+
+```powershell
+git clone --branch audit/corrections https://github.com/othmane1244/juice-shop.git ..\juice-shop-fork
+docker build --platform linux/amd64 -t juice-shop-corrige:audit-lock ..\juice-shop-fork
+```
+
+Scanner les deux images avec la même base (commandes de la section 7, avec
+`--skip-db-update`), puis comparer :
+
+```powershell
+foreach ($cible in @(@("trivy-image-v20.3.0-rescan", $juiceImage), @("trivy-image-corrige", "juice-shop-corrige:audit-lock"))) {
+    docker save --platform linux/amd64 --output ".\reports\$($cible[0]).tar" $cible[1]
+    docker run --rm --mount "type=volume,source=trivy-cache,target=/root/.cache/trivy" --mount "type=bind,source=$($PWD.Path)\reports,target=/reports" $trivyImage image --skip-db-update --scanners vuln --timeout 15m --format json --output "/reports/$($cible[0]).json" --input "/reports/$($cible[0]).tar"
+    Remove-Item ".\reports\$($cible[0]).tar"
+}
+node scripts/compare-trivy.mjs reports/trivy-image-v20.3.0-rescan.json reports/trivy-image-corrige.json
+```
+
+Rejouer les attaques JWT contre chaque instance, publiée en local
+uniquement. L’ancienne paire de clés s’extrait de l’historique du fork
+(`lib/insecurity.ts` et `encryptionkeys/jwt.pub` sur la branche `audit/base-v20.3.0`) ; le
+script ne l’affiche jamais :
+
+```powershell
+docker run -d --name juice-origine -p 127.0.0.1:3300:3000 $juiceImage
+docker run -d --name juice-corrige -p 127.0.0.1:3303:3000 juice-shop-corrige:audit-lock
+node scripts/contre-audit-jwt.mjs http://localhost:3300 <ancienne-cle-privee.pem> <ancienne-cle-publique.pem>
+node scripts/contre-audit-jwt.mjs http://localhost:3303 <ancienne-cle-privee.pem> <ancienne-cle-publique.pem>
+```
+
+Résultats attendus : 4/9 contrôles réussis sur l’origine, 9/9 sur l’image
+corrigée ; les comptes Trivy de référence sont 124 et 105 détections. Les
+tests de non-régression (`npm run test:server`, `npm run test:api`) se
+lancent dans le fork ; voir le [contre-audit § 3](docs/contre-audit.md).
 
 ## Principes d’interprétation
 

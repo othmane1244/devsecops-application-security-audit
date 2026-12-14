@@ -1,0 +1,401 @@
+\chapter{Réalisation pratique}
+\label{ch:realisation}
+
+Ce chapitre suit l'ordre dans lequel nous avons travaillé : le scan initial,
+le triage des détections, la démonstration des trois constats, leur
+correction, le contre-audit, puis l'intégration continue et le plan Jit.
+
+\section{Scan initial de l'image}
+
+Le scan initial a été lancé le 20 octobre 2026 avec Trivy~0.76.0, exécuté
+lui-même dans un conteneur dont l'image est fixée par son empreinte. Le
+téléchargement direct de l'image depuis Docker Hub échouant par moments
+(erreur \code{unexpected EOF}), nous avons exporté l'image en archive avec
+\code{docker save}, puis scanné l'archive. Le listing~\ref{lst:scan} montre
+la commande, écrite pour PowerShell.
+
+\begin{lstlisting}[language=bash, caption={Scan initial de l'image exportée (PowerShell)}, label={lst:scan}]
+docker save --output .\reports\juice-shop-image.tar $juiceImage
+docker run --rm `
+  --mount "type=volume,source=trivy-cache,target=/root/.cache/trivy" `
+  --mount "type=bind,source=$($PWD.Path)\reports,target=/reports" `
+  $trivyImage image --scanners vuln --timeout 15m `
+  --format json --output /reports/trivy-image-initial.json `
+  --input /reports/juice-shop-image.tar
+\end{lstlisting}
+
+Le rapport contient 98~détections, réparties comme le montre la
+figure~\ref{fig:severites}. Trois autres contrôles ont été menés à part :
+le scan de secrets a trouvé 5~occurrences, dont la clé privée qui signe les
+jetons ; le contrôle de configuration a relevé 66~écarts, dont 48 dans des
+fichiers d'exemple pédagogiques de Juice Shop ; enfin, nous avons produit le
+SBOM CycloneDX de l'image.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=0.78\linewidth, height=4.6cm,
+  xmin=0, xmax=58, bar width=11pt,
+  symbolic y coords={LOW,MEDIUM,HIGH,CRITICAL},
+  ytick=data, y tick label style={font=\small},
+  xlabel={Nombre de détections}, xlabel style={font=\small},
+  nodes near coords, nodes near coords style={font=\small},
+  axis x line*=bottom, axis y line*=left, enlarge y limits=0.2,
+  every axis plot/.append style={fill=bleu!70, draw=bleu}]
+  \addplot coordinates {(11,LOW) (49,MEDIUM) (27,HIGH) (11,CRITICAL)};
+\end{axis}
+\end{tikzpicture}
+\caption{Répartition des 98 détections du scan initial par sévérité (20 octobre 2026)}
+\label{fig:severites}
+\end{figure}
+
+\section{Triage manuel des détections}
+
+\subsection{Méthode}
+
+Une détection Trivy n'est pas une vulnérabilité exploitable : c'est un
+couple « avis de sécurité, paquet installé ». Pour passer de la liste brute
+aux défauts réels, nous avons procédé en quatre étapes
+(tableau~\ref{tab:triage} et figure~\ref{fig:entonnoir}).
+
+\begin{table}[H]
+\centering
+\caption{Passage des 98 détections aux 3 constats}
+\label{tab:triage}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.2cm}Lp{2.2cm}@{}}
+\toprule
+Étape & Règle appliquée & Résultat \\
+\midrule
+Dédoublonnage & Un même avis signalé pour deux copies d'un paquet compte deux fois : les 98 lignes portent 87 identifiants différents. & 98 $\to$ 87 \\
+Alias & Trois avis sont publiés sous deux identifiants (par exemple \code{NSWG-ECO-17} et CVE-2015-9235) ; nous les fusionnons. & 87 $\to$ 84 \\
+Atteignabilité & Pour chaque avis : le paquet est-il chargé à l'exécution ? La fonction vulnérable est-elle appelée ? Une donnée contrôlée par l'attaquant y parvient-elle ? & Priorités P1 à P3 \\
+Démonstration & Seul un défaut démontré (attaque rejouée ou preuve cryptographique) devient un constat. & 3 constats \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=0.78\linewidth, height=4.4cm,
+  xmin=0, xmax=112, bar width=11pt,
+  symbolic y coords={Constats démontrés,Avis distincts,Identifiants,Détections},
+  ytick=data, y tick label style={font=\small},
+  nodes near coords, nodes near coords style={font=\small},
+  axis x line=none, axis y line*=left, enlarge y limits=0.2,
+  every axis plot/.append style={fill=bleu!70, draw=bleu}]
+  \addplot coordinates {(98,Détections) (87,Identifiants) (84,Avis distincts) (3,Constats démontrés)};
+\end{axis}
+\end{tikzpicture}
+\caption{Du scan aux constats : chaque étape du triage réduit la liste}
+\label{fig:entonnoir}
+\end{figure}
+
+Le relevé des modules réellement chargés par le processus Node.js (script
+\code{dump-loaded.js}) a été déterminant pour la troisième étape : il permet
+de distinguer une dépendance installée mais jamais utilisée d'une dépendance
+située sur le chemin d'une requête.
+
+Le travail est consigné dans 22 fiches d'analyse : 19 fiches par paquet
+(01 à 19), un bilan du scan (20), une synthèse des risques (21) et le tri
+des 28 détections apparues après le 20 octobre du seul fait de la mise à
+jour de la base (22).
+
+\subsection{Une précision sur l'origine des constats}
+
+La figure~\ref{fig:entonnoir} pourrait laisser croire que les trois constats
+sont un sous-ensemble des 84 avis. Ce n'est vrai que pour l'un d'entre eux.
+F-001 vient bien d'un avis du scan (CVE-2015-9235). F-002, en revanche, a été
+trouvé par le \emph{contrôle de secrets}, et F-003 en lisant le code de la
+bibliothèque JWT pendant le triage de F-001. Les autres avis ne sont pas
+écartés : ils restent documentés comme risques résiduels lorsque leur
+exploitation dépend de conditions que nous n'avons pas pu démontrer.
+
+\section{Les trois constats}
+
+Les trois constats concernent le même composant : l'authentification par
+jetons JWT, gérée dans le fichier \code{lib/insecurity.ts} de Juice Shop.
+Le listing~\ref{lst:avant} en reproduit les lignes essentielles, dans la
+version auditée (la clé privée est masquée).
+
+\begin{lstlisting}[language=java, caption={Gestion des jetons dans \code{lib/insecurity.ts} (v20.3.0, extrait)}, label={lst:avant}]
+import expressJwt from 'express-jwt'          // 0.1.3 -> jsonwebtoken 0.1.0
+import jwt from 'jsonwebtoken'                // 0.4.0
+export const publicKey = fs.readFileSync('encryptionkeys/jwt.pub', 'utf8')
+const privateKey = '-----BEGIN RSA PRIVATE KEY-----\r\nMIICXAIB...'  // ligne 21
+export const isAuthorized = () => expressJwt(({ secret: publicKey }) as any)
+export const authorize = (user = {}) =>
+  jwt.sign(user, privateKey, { expiresIn: '6h', algorithm: 'RS256' })
+\end{lstlisting}
+
+\paragraph{F-001 -- Confusion d'algorithme.} Le middleware
+\code{isAuthorized} vérifie les jetons avec la clé publique, mais sans fixer
+d'algorithme. La vérification est déléguée à \code{jsonwebtoken}~0.1.0,
+affectée par CVE-2015-9235 : elle accepte un jeton \code{alg: none} ou un
+jeton HS256 signé avec la clé publique (section~\ref{sec:jwt}).
+
+\paragraph{F-002 -- Clé privée codée en dur.} La clé privée RSA qui signe
+tous les jetons est une constante du code source (ligne~21), présente aussi
+dans le code compilé livré dans l'image. Comme le code de Juice Shop est
+public, n'importe qui peut signer un jeton que l'application jugera valide.
+Nous avons vérifié cryptographiquement que cette clé forme bien une paire
+avec \code{jwt.pub}, à l'aide d'un script qui n'affiche jamais les clés
+(\code{keycheck.py}).
+
+\paragraph{F-003 -- Jetons sans expiration.} La fonction \code{authorize}
+demande une durée de vie de 6~heures avec l'option \code{expiresIn}. Mais la
+version 0.4.0 de \code{jsonwebtoken} réellement chargée ne connaît pas cette
+option : elle n'accepte que \code{expiresInMinutes}. Le champ \code{exp}
+n'est donc jamais écrit, et un jeton reste valable indéfiniment. Ce défaut
+est invisible à la lecture du code de l'application : il fallait lire celui
+de la bibliothèque.
+
+\begin{remarque}{Une chaîne d'attaque}
+Pris ensemble, ces trois défauts permettent de forger un jeton
+d'administrateur qui ne périme jamais, sans connaître aucun mot de passe.
+Ce sont trois maillons d'une même chaîne plutôt que trois défauts isolés.
+\end{remarque}
+
+\section{Démonstration et correction}
+
+\subsection{Rejouer les attaques}
+
+Pour démontrer F-001 et F-002, nous avons écrit un script Node.js,
+\code{contre-audit-jwt.mjs}, qui forge des jetons portant le rôle
+\code{admin} et les envoie sur la route authentifiée
+\code{/rest/basket/1}. Le script n'utilise que les modules intégrés de
+Node.js et n'écrit jamais de clé. Le listing~\ref{lst:forge} montre la
+construction du jeton non signé et du jeton HS256.
+
+\begin{lstlisting}[language=java, caption={Construction des jetons forgés (extrait de \code{contre-audit-jwt.mjs})}, label={lst:forge}]
+const payload = { status: 'success', data: { id: 1, email: 'admin@juice-sh.op', role: 'admin' },
+                  iat: Math.floor(Date.now() / 1000) }
+// ...
+  'alg none': `${b64u({ typ: 'JWT', alg: 'none' })}.${b64u(payload)}.`,
+  'HS256 signe avec l\'ancienne cle publique': (() => {
+    const si = `${b64u({ typ: 'JWT', alg: 'HS256' })}.${b64u(payload)}`
+    return `${si}.${crypto.createHmac('sha256', oldPub).update(si).digest('base64url')}`
+\end{lstlisting}
+
+Sur l'image d'origine, les trois attaques réussissent : le jeton non signé,
+le jeton HS256 signé avec la clé publique et le jeton RS256 signé avec la
+clé du code sont tous acceptés (HTTP~200). Le script confirme aussi que le
+jeton émis par le serveur ne contient pas de champ \code{exp}. Au total,
+seuls 4 des 9~contrôles du script réussissent sur l'image d'origine.
+
+\subsection{Corrections}
+
+Les corrections ont été faites dans le fork, sur la branche
+\code{audit/corrections}. Le listing~\ref{lst:apres} montre le résultat.
+
+\begin{lstlisting}[language=java, caption={Gestion des jetons après correction (branche \code{audit/corrections}, extrait)}, label={lst:apres}]
+import { expressjwt } from 'express-jwt'      // 8.5.1
+import jwt from 'jsonwebtoken'                // 9.0.3
+const loadPrivateKey = (): string => {
+  if (process.env.JWT_PRIVATE_KEY) return process.env.JWT_PRIVATE_KEY
+  if (process.env.JWT_PRIVATE_KEY_FILE) return fs.readFileSync(process.env.JWT_PRIVATE_KEY_FILE, 'utf8')
+  return crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
+    .privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
+}
+// Audit F-001 : seul RS256 est accepté à la vérification
+const JWT_ALGORITHMS: jwt.Algorithm[] = ['RS256']
+export const isAuthorized = () => expressjwt({ secret: publicKey, algorithms: JWT_ALGORITHMS })
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{F-001} : mise à jour vers \code{express-jwt}~8.5.1,
+        \code{jsonwebtoken}~9.0.3 et \code{jws}~4.0.1, et liste
+        d'algorithmes fixée à RS256 dans chaque vérificateur.
+  \item \textbf{F-002} : la clé est fournie à l'exécution, par une variable
+        d'environnement ou un fichier ; à défaut, une paire RSA-2048 est
+        générée au démarrage. La clé publique est dérivée de la clé privée.
+  \item \textbf{F-003} : la nouvelle version de \code{jsonwebtoken} applique
+        l'option \code{expiresIn}.
+\end{itemize}
+
+Nous avons profité de ces corrections pour mettre à jour \code{file-type}
+(CVE-2026-31808, déni de service), ajouter un \code{HEALTHCHECK} au
+Dockerfile et fixer l'image de base et les dépendances par empreinte.
+
+Sept tests de Juice Shop vérifiaient au contraire que les attaques JWT
+\emph{réussissaient}, puisque ce sont des défis de l'application. Nous les
+avons inversés : ils vérifient désormais que les attaques échouent.
+
+\section{Contre-audit à périmètre constant}
+\label{sec:contre-audit}
+
+Le contre-audit compare l'image d'origine et l'image corrigée. Nous avons
+découvert en le préparant un piège important : entre le 20 octobre et le
+4 novembre, la seule mise à jour de la base Trivy avait fait passer l'image
+d'origine, inchangée, de 98 à 124~détections. Comparer le scan initial au
+scan de l'image corrigée aurait donc mélangé l'effet des corrections et
+celui de la base.
+
+Nous avons donc rescanné les deux images le même jour, avec la même base,
+téléchargée une seule fois puis réutilisée grâce à l'option
+\code{--skip-db-update}. La figure~\ref{fig:avant-apres} et le
+tableau~\ref{tab:contre-audit} donnent les résultats.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=0.6\linewidth, height=5cm, ymin=0, ymax=145, bar width=26pt,
+  symbolic x coords={Image d'origine,Image corrigée}, xtick=data,
+  ylabel={Détections Trivy}, ylabel style={font=\small},
+  x tick label style={font=\small},
+  nodes near coords, nodes near coords style={font=\small},
+  axis x line*=bottom, axis y line*=left, enlarge x limits=0.45]
+  \addplot[fill=bleu!70, draw=bleu] coordinates {(Image d'origine,124) (Image corrigée,105)};
+\end{axis}
+\end{tikzpicture}
+\caption{Détections Trivy avant et après correction, avec la même base (4 novembre 2026)}
+\label{fig:avant-apres}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Résultats du contre-audit}
+\label{tab:contre-audit}
+\begin{tabularx}{\linewidth}{@{}Lcc@{}}
+\toprule
+\textbf{Mesure} & \textbf{Avant} & \textbf{Après} \\
+\midrule
+Jetons forgés sur une route authentifiée & HTTP 200 & HTTP 401 \\
+Contrôles du script JWT et parcours fonctionnel & 4/9 & 9/9 \\
+Jeton émis : écart \code{exp} $-$ \code{iat} & absent & 6 h \\
+Tests unitaires serveur & -- & 417/417 \\
+Tests d'intégration API & -- & 545/545 \\
+Détections Trivy (même base) & 124 & 105 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les 19~détections supprimées le sont toutes par les corrections, et aucune
+n'est ajoutée. Le parcours fonctionnel (connexion, consultation du compte,
+panier, envoi d'une image de profil) se comporte à l'identique. Le jeton
+expiré a été testé sur un conteneur démarré avec une clé injectée par
+fichier, ce qui vérifie au passage que ce mode de chargement fonctionne.
+
+\section{Contrôle bloquant dans l'intégration continue}
+\label{sec:ci}
+
+\subsection{Le workflow}
+
+Corriger ne suffit pas : il faut empêcher que les défauts reviennent. Nous
+avons ajouté au fork un workflow GitHub Actions, « Audit Trivy », exécuté sur
+chaque \emph{pull request}. Il comporte deux contrôles : l'un sur les
+fichiers du dépôt, l'autre sur l'image construite. Le
+listing~\ref{lst:workflow} montre l'étape qui bloque.
+
+\begin{lstlisting}[caption={Étape bloquante du workflow \code{audit-trivy.yml}}, label={lst:workflow}]
+- name: Trivy fs — blocage sur nouvelles CRITICAL/HIGH corrigeables
+  run: |
+    docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache/trivy \
+      "$TRIVY_IMAGE" fs \
+      --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+      --ignorefile /src/.trivyignore.yaml \
+      --skip-dirs /src/node_modules,/src/frontend/node_modules,/src/reports /src
+\end{lstlisting}
+
+Bloquer toutes les vulnérabilités CRITICAL et HIGH aurait été irréaliste :
+Juice Shop en contient volontairement, et certaines n'ont aucun correctif.
+Le contrôle ne bloque donc que les \emph{nouvelles} vulnérabilités
+\emph{corrigeables}. Les 28 vulnérabilités déjà présentes forment une ligne
+de base, déclarée dans \code{.trivyignore.yaml}. Chaque exception vise un
+paquet dans une version précise, porte une justification renvoyant à une
+fiche d'analyse et expire le 31 décembre 2026 : passé cette date, la CI
+échoue à nouveau et l'exception doit être revue.
+
+Enfin, les deux contrôles sont déclarés obligatoires dans la protection de
+la branche \code{audit/corrections}, administrateurs compris. Sans cette
+protection, un échec du workflow ne serait qu'un avertissement.
+
+\subsection{Démonstration du blocage}
+
+Un contrôle qu'on n'a jamais vu bloquer n'est qu'une intention. Le
+6 novembre 2026, nous avons donc ouvert une \emph{pull request} de test qui
+réintroduit volontairement \code{jsonwebtoken}~0.4.0. Les deux contrôles ont
+échoué sur 6~alertes, dont CVE-2015-9235. Nous avons alors tenté la fusion
+par l'API GitHub, avec le compte propriétaire et administrateur du dépôt
+(figure~\ref{fig:blocage}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=bleu, fill=fond, line width=0.7pt, rounded corners=2pt,
+              minimum height=1.05cm, text width=2.45cm, align=center, font=\footnotesize},
+  ko/.style={box, draw=rouge, fill=rouge!10},
+  fl/.style={-{Stealth[length=6pt]}, line width=0.8pt, bleu}]
+  \node[box] (pr) {PR de test\\ \code{jsonwebtoken} 0.4.0};
+  \node[ko, right=0.45cm of pr] (ci) {Audit Trivy\\ 2 contrôles en échec};
+  \node[box, right=0.45cm of ci] (m) {Fusion demandée\\ par un administrateur};
+  \node[ko, right=0.45cm of m] (r) {\textbf{HTTP 405}\\ fusion refusée};
+  \draw[fl] (pr) -- (ci); \draw[fl] (ci) -- (m); \draw[fl] (m) -- (r);
+\end{tikzpicture}
+\caption{Démonstration du blocage : la fusion est refusée même à un administrateur}
+\label{fig:blocage}
+\end{figure}
+
+La réponse de l'API, conservée dans le dépôt, est la suivante :
+
+\begin{lstlisting}[caption={Réponse de l'API GitHub à la tentative de fusion}, label={lst:405}]
+PUT /repos/othmane1244/juice-shop/pulls/3/merge
+HTTP 405 — {"message":"2 of 2 required status checks are failing."}
+\end{lstlisting}
+
+Dans l'API de GitHub, le code 405 signifie que la \emph{pull request} n'est
+pas fusionnable~\cite{github-merge-api}. Ici, la requête était authentifiée,
+bien formée, et le compte avait tous les droits : le refus vient uniquement
+de la protection de branche, comme le précise le message. La branche
+protégée est restée au même commit avant et après la tentative. La
+\emph{pull request} a ensuite été fermée sans fusion et sa branche supprimée.
+
+\section{Le plan Jit reproduit avec des outils libres}
+\label{sec:jit}
+
+\subsection{Une plateforme devenue inaccessible}
+
+Le sujet prévoyait d'appliquer le plan « Minimal Viable Security » de la
+plateforme Jit~\cite{jit-docs}, qui orchestre plusieurs outils de sécurité
+dans GitHub. La plateforme est devenue inaccessible pendant le projet, après
+le rachat de Jit par Torq annoncé le 19 mai 2026. Les 4 et 5 novembre 2026,
+ses sous-domaines (\code{www}, \code{platform}, \code{docs}) n'existaient
+plus dans le DNS, y compris auprès d'un résolveur public. Le 11 décembre,
+puis le 14 décembre, le domaine \code{jit.io} répondait de nouveau mais
+refusait la connexion TLS. Ces mesures sont conservées dans le dépôt.
+
+\subsection{Résultats}
+
+Avec l'accord de l'encadrant, nous avons reproduit le plan avec les outils
+libres qu'il orchestre, dans un workflow du fork dont toutes les images sont
+fixées par empreinte. Le tableau~\ref{tab:jit} donne les résultats sur la
+version d'origine et sur la version corrigée.
+
+\begin{table}[H]
+\centering
+\caption{Résultats du plan reproduit, par outil}
+\label{tab:jit}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{1.6cm}p{2.4cm}ccL@{}}
+\toprule
+Contrôle & Outil & v20.3.0 & Corrigé & Apport principal \\
+\midrule
+SAST & Semgrep 1.183.0 & 43 & 46 & Injections SQL, \code{eval}, listages : invisibles pour Trivy \\
+SCA & OSV-Scanner 2.7.0 & 0\textsuperscript{*} & 67 & 59 avis en commun avec Trivy \\
+Secrets & Gitleaks 8.30.1 & 69 & 66 & La clé de F-002 a disparu \\
+IaC & KICS 2.2.0 & 219 & 219 & Docker Compose et OpenAPI, hors du champ de Trivy \\
+\bottomrule
+\multicolumn{5}{@{}l}{\footnotesize\textsuperscript{*} L'image d'origine ne contient pas de fichier de verrouillage des dépendances.}
+\end{tabularx}
+\end{table}
+
+Ces nombres ne se comparent pas entre eux. Semgrep compte des
+correspondances de règles dans le code, OSV-Scanner des avis par paquet,
+Gitleaks des occurrences de secrets et KICS des écarts de configuration par
+fichier ; leurs périmètres diffèrent aussi. Seule la lecture colonne par
+colonne, avant et après correction, a un sens. Notons aussi que ces résultats
+sont ceux des quatre outils, et non des résultats Jit : les fonctions propres
+à la plateforme, comme la déduplication ou la priorisation, n'ont pas été
+reproduites.

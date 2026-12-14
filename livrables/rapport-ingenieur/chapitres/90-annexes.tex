@@ -1,0 +1,158 @@
+% =====================================================================
+%  Annexes
+% =====================================================================
+
+\chapter{Registre des vulnérabilités}
+\label{an:registre}
+
+Chaque fiche reprend un constat avec ses identifiants, sa notation
+(section~\ref{sec:notation}), ses preuves et son statut. Les vecteurs CVSS
+peuvent être recalculés dans le calculateur officiel du FIRST~\cite{cvss31},
+à l'adresse \url{https://www.first.org/cvss/calculator/3.1} suivie de
+\code{\#} et du vecteur.
+
+\begin{table}[H]
+\centering
+\caption{Registre : F-001, confusion d'algorithme JWT}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.1cm}L@{}}
+\toprule
+Source & Scan Trivy initial : avis CVE-2015-9235 (CRITICAL) sur \code{jsonwebtoken} 0.1.0 et 0.4.0 \\
+Identifiants & CVE-2015-9235 ; CWE-347 ; OWASP A02 et A07 (2021) ; ASVS V3.5.3 \\
+Emplacement & Vérificateurs de \code{lib/insecurity.ts}, sans liste d'algorithmes autorisés \\
+Vecteur CVSS 3.1 & \code{AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N}, score 9,1 \\
+Justification & Une requête sans compte suffit ; le jeton forgé porte le rôle administrateur. Aucun impact sur la disponibilité n'a été observé (A:N), d'où un score inférieur aux 9,8 de la NVD~\cite{nvd-cve-2015-9235}, qui note l'avis dans l'absolu \\
+Criticité retenue & Critique (impact critique, difficulté très faible) \\
+Preuve & Jetons \code{alg: none} et HS256 acceptés (HTTP 200) : \code{reports/contre-audit/jwt-fonctionnel-origine.json} \\
+Correction & \code{express-jwt} 8.5.1, \code{jsonwebtoken} 9.0.3, \code{jws} 4.0.1, algorithme RS256 imposé \\
+Statut & Corrigé et vérifié : HTTP 401, CVE absente du scan de l'image corrigée \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Registre : F-002, clé privée de signature codée en dur}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.1cm}L@{}}
+\toprule
+Source & Contrôle de secrets de Trivy, confirmé par Gitleaks et Semgrep \\
+Identifiants & CWE-321, CWE-798 ; OWASP A02 (2021) ; ASVS V6.4.1, V6.4.2 ; DNSSI (gestion des clés) \\
+Emplacement & \code{lib/insecurity.ts}, ligne 21, et sa copie compilée \code{build/lib/insecurity.js}, ligne 55 \\
+Vecteur CVSS 3.1 & \code{AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N}, score 9,1 \\
+Justification & La clé est publique ; un jeton RS256 signé avec elle, au rôle administrateur, est accepté sans compte. Défaut propre à l'application : pas d'avis NVD \\
+Criticité retenue & Critique (impact critique, difficulté très faible) \\
+Preuve & Paire de clés vérifiée par \code{scripts/keycheck.py} ; jeton forgé accepté (HTTP 200) \\
+Correction & Clé fournie à l'exécution (\code{JWT\_PRIVATE\_KEY} ou \code{JWT\_PRIVATE\_KEY\_FILE}), sinon paire RSA-2048 éphémère \\
+Statut & Corrigé et vérifié : jeton signé avec l'ancienne clé refusé (401), clé absente des scans \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Registre : F-003, jetons sans expiration}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.1cm}L@{}}
+\toprule
+Source & Lecture du code de \code{jsonwebtoken} 0.4.0 pendant le triage de F-001 \\
+Identifiants & CWE-613 ; OWASP A07 (2021) ; ASVS V3.3.1, V3.3.2 \\
+Emplacement & Fonction \code{authorize()}, \code{lib/insecurity.ts}, ligne 54 \\
+Vecteur CVSS 3.1 & \code{AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N}, score 7,4 \\
+Justification & L'absence de \code{exp} est démontrée ; l'utilisation d'un ancien jeton volé ne l'est pas. La complexité élevée traduit ce prérequis non démontré \\
+Criticité retenue & Élevée (impact élevé, difficulté faible) ; aggrave F-002 \\
+Preuve & Aucun champ \code{exp} dans le jeton émis : \code{jwt-fonctionnel-origine.json} \\
+Correction & \code{jsonwebtoken} 9, qui applique \code{expiresIn} \\
+Statut & Corrigé et vérifié : \code{exp} $-$ \code{iat} = 6 h, jeton expiré refusé (401) ; ASVS V3.3.2 non satisfaite \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Preuves}
+\label{an:preuves}
+
+Toutes les preuves sont des fichiers bruts conservés dans le dépôt d'audit.
+Les secrets y sont expurgés.
+
+\begin{table}[H]
+\centering
+\caption{Index des preuves}
+\label{tab:preuves}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.2cm}>{\footnotesize}L@{}}
+\toprule
+\textbf{Preuve} & \textbf{Fichier (dépôt d'audit)} \\
+\midrule
+Scan Trivy initial (98 détections) & \code{reports/trivy-image-initial.json} \\
+SBOM CycloneDX de l'image & \code{reports/sbom/juice-shop-initial.cdx.json} \\
+Rescan de l'origine (124) et scan de l'image corrigée (105) & \code{reports/trivy-image-v20.3.0-rescan.json}, \code{reports/trivy-image-corrige.json} \\
+Comparaison avant / après & \code{reports/contre-audit/comparaison-trivy.json} \\
+Attaques JWT, origine (4/9) et corrigé (9/9) & \code{reports/contre-audit/jwt-fonctionnel-*.json} \\
+Fusion refusée et run CI en échec & \code{reports/demonstration-blocage/} \\
+Plan Jit reproduit (SARIF, JSON) & \code{reports/plan-jit-oss/} \\
+Indisponibilité de Jit & \code{reports/jit-disponibilite/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le listing~\ref{lst:preuve-jwt} reproduit les lignes du résultat des
+attaques sur l'image d'origine. Une valeur \code{false} signifie que le
+contrôle de sécurité échoue, c'est-à-dire que l'attaque réussit.
+
+\begin{lstlisting}[caption={Extrait de \code{jwt-fonctionnel-origine.json}}, label={lst:preuve-jwt}]
+{ "test": "F-003 jeton contient exp",  "ok": false, "detail": "pas de exp" }
+{ "test": "attaque alg none refusee",  "ok": false, "detail": "HTTP 200" }
+{ "test": "attaque HS256 signe avec l'ancienne cle publique refusee",
+  "ok": false, "detail": "HTTP 200" }
+{ "test": "attaque RS256 signe avec l'ancienne cle privee refusee",
+  "ok": false, "detail": "HTTP 200" }
+\end{lstlisting}
+
+\chapter{Reproduire l'audit}
+\label{an:reproduction}
+
+Toutes les images d'outils sont fixées par empreinte : un autre auditeur
+exécute exactement les mêmes binaires. Les empreintes complètes et toutes
+les commandes figurent dans le \code{README} du dépôt d'audit (sections~1
+à~9 pour l'audit initial, section~10 pour le contre-audit).
+
+\begin{table}[H]
+\centering
+\caption{Versions exactes des outils}
+\label{tab:versions}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.6cm}p{1.8cm}L@{}}
+\toprule
+Outil & Version & Référence \\
+\midrule
+Trivy & 0.76.0 & \code{aquasec/trivy}\allowbreak\code{@sha256:2416d1f7...} \\
+Semgrep & 1.183.0 & \code{semgrep/semgrep}\allowbreak\code{@sha256:2e45517a...} \\
+OSV-Scanner & 2.7.0 & \code{ghcr.io/google/osv-scanner}\allowbreak\code{@sha256:4f3b7e2c...} \\
+Gitleaks & 8.30.1 & \code{zricethezav/gitleaks}\allowbreak\code{@sha256:c00b6bd0...} \\
+KICS & 2.2.0 & \code{checkmarx/kics}\allowbreak\code{@sha256:ef29dbac...} \\
+Docker & 29.1.2 & Docker Desktop, moteur WSL 2, linux/amd64 \\
+Node.js & 24.14.1 & scripts \code{.mjs} (modules intégrés seulement) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les étapes principales sont les suivantes :
+\begin{enumerate}
+  \item cloner le dépôt d'audit et démarrer Docker Desktop ;
+  \item définir les variables \code{\$juiceImage} et \code{\$trivyImage} avec les
+        références complètes du \code{README} ;
+  \item télécharger la base Trivy dans un volume, puis scanner l'image
+        (listing~\ref{lst:scan}) ;
+  \item construire l'image corrigée depuis la branche
+        \code{audit/corrections} du fork, puis scanner les deux images avec
+        l'option \code{--skip-db-update} ;
+  \item comparer les rapports avec \code{scripts/compare-trivy.mjs} ;
+  \item lancer les deux instances en local (\code{127.0.0.1}), puis rejouer
+        les attaques avec le script \code{contre-audit-jwt.mjs} du dossier
+        \code{scripts}.
+\end{enumerate}
+
+Résultats attendus : 4/9 contrôles réussis sur l'origine et 9/9 sur l'image
+corrigée ; 124 et 105 détections Trivy avec la base du 4 novembre 2026. Avec
+une base plus récente, les comptes changeront, mais l'écart entre les deux
+images doit rester dû aux seules corrections.

@@ -1,0 +1,69 @@
+\chapter{Discussion : limites et difficultés}
+\label{ch:discussion}
+
+Un audit honnête doit dire ce qu'il n'a pas fait. Ce chapitre rassemble les
+limites de notre travail et les difficultés que nous avons rencontrées.
+
+\section{Limites du travail}
+
+\paragraph{Un audit interne, donc pas indépendant.} Nous avons audité un
+fork que nous contrôlions, puis nous l'avons corrigé nous-mêmes. Le principe
+d'indépendance de l'ISO~19011~\cite{iso19011} n'est donc pas respecté. Nos
+scripts et nos preuves permettent à un tiers de tout vérifier, mais la
+vérification des corrections par une autre équipe reste la bonne pratique.
+
+\paragraph{Ce n'est pas un audit Jit.} Le plan de Jit a été reproduit avec
+des outils libres ; les résultats sont ceux de ces outils, et les fonctions
+propres à la plateforme n'ont pas été évaluées.
+
+\paragraph{La CI ne bloque pas tout.} Les vulnérabilités sans correctif et
+les erreurs de configuration ne bloquent pas une \emph{pull request}. Une
+seule régression a été démontrée, sur une dépendance npm. Surtout, le
+contrôle protège d'une erreur, pas d'une volonté : le propriétaire du dépôt
+peut retirer la protection ou ajouter une exception dans la \emph{pull
+request} elle-même. Ce dernier cas reste visible à la revue, mais il n'est
+pas bloqué automatiquement.
+
+\paragraph{Tous les constats n'ont pas le même niveau de preuve.} F-001 et
+F-002 ont été démontrés par des attaques rejouées. Pour F-003, nous avons
+démontré l'absence de date d'expiration, mais nous n'avons pas rejoué
+l'utilisation d'un vieux jeton volé. C'est pourquoi son vecteur CVSS retient
+une complexité élevée.
+
+\paragraph{Des résultats datés.} Les comptes de détections dépendent de la
+base Trivy du jour : 98 le 20 octobre, 124 le 4 novembre, pour la même image.
+Nos chiffres sont exacts à leur date, pas au-delà.
+
+\paragraph{Un périmètre partiel.} La journalisation, la modélisation des
+menaces et un test d'intrusion complet n'ont pas été couverts. Les
+correspondances ISO~27001 reposent sur des sources secondaires.
+
+\section{Difficultés rencontrées}
+
+\paragraph{La disparition de Jit.} C'est la difficulté qui a le plus pesé
+sur le projet : l'outil central du sujet a cessé de fonctionner en cours de
+route. Nous avons d'abord documenté l'indisponibilité par des mesures
+reproductibles (résolution DNS, connexion TLS), avant de proposer une
+substitution à l'encadrant. La trace écrite de son accord reste à joindre
+au dossier.
+
+\paragraph{Une base qui bouge.} L'écart entre 98 et 124 détections nous a
+d'abord fait croire à une erreur. Le comprendre nous a obligés à refaire le
+contre-audit à base identique, ce qui a finalement rendu la comparaison plus
+solide.
+
+\paragraph{Deux empreintes pour une même image.} Docker Desktop et Trivy
+n'affichaient pas la même empreinte pour l'image auditée. Il a fallu
+comprendre la différence entre l'index OCI multi-plateforme et la
+configuration d'une plateforme pour établir qu'il s'agissait bien de la même
+image.
+
+\paragraph{Corriger sans détruire.} Juice Shop est volontairement
+vulnérable. Il a fallu distinguer à chaque fois le défaut à corriger du défi
+pédagogique à préserver, et adapter les tests de l'application qui
+vérifiaient que les attaques réussissaient.
+
+\paragraph{La confidentialité des preuves.} Publier le rapport brut d'un
+détecteur de secrets revient à publier les secrets eux-mêmes. Nous n'avons
+versionné que des rapports expurgés, et nos scripts ne manipulent jamais une
+clé en clair dans leur sortie.

@@ -1,0 +1,107 @@
+\chapter{Contexte général du projet}
+\label{ch:contexte}
+
+\section{Cadre du projet}
+
+Ce projet est le travail pratique du module \emph{Compliance et
+Gouvernance} de la filière Intelligence Artificielle et Cybersécurité de
+l'ENSA de Béni Mellal. Le sujet, fixé par l'enseignant, était l'« audit des
+applications modernes à l'aide de Trivy et Jit ». Les consignes demandaient
+une partie théorique et une partie pratique, et le rendu comprend ce
+rapport, les codes sources et scripts, une présentation et une vidéo de
+démonstration.
+
+Au sens de la norme ISO~19011~\cite{iso19011}, le sujet joue le rôle de
+lettre de mission. Le tableau~\ref{tab:mission} en résume les éléments.
+
+\begin{table}[H]
+\centering
+\caption{Éléments de la mission d'audit}
+\label{tab:mission}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.6cm}L@{}}
+\toprule
+Commanditaire & Pr.~Abdelhadi ZINEDDINE, module \emph{Compliance et Gouvernance} \\
+Auditeurs & Othmane ALIOUALI et Youssef AIT KARROUM \\
+Audité & OWASP Juice Shop v20.3.0 (image Docker) et notre fork de l'application \\
+Type d'audit & Audit interne, en boîte blanche : nous avions accès au code source, à l'image et aux droits d'administration du fork \\
+Autorisation & Application libre (licence MIT) exécutée sur nos propres postes ; aucun système tiers n'a été testé \\
+Période & Du 18 octobre au 11 décembre 2026 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Un point mérite d'être dit dès maintenant : comme nous avons à la fois audité
+et corrigé l'application, notre audit n'est pas indépendant. Dans une mission
+réelle, la vérification des corrections serait confiée à une autre équipe.
+Nous revenons sur cette limite au chapitre~\ref{ch:discussion}.
+
+\section{Évolution du sujet}
+
+Notre plan initial, rédigé le 18 octobre 2026, prévoyait de construire
+nous-mêmes une petite application, « EventLab », en trois versions (avec
+défauts, partiellement corrigée, corrigée), et un outil de traçabilité
+appelé « AuditTrace ». Nous avons rapidement abandonné cette idée au profit
+de Juice Shop, pour deux raisons. D'une part, une application écrite par
+nous-mêmes aurait contenu les failles que nous avions choisi d'y mettre :
+l'audit aurait été une démonstration plutôt qu'une découverte. D'autre part,
+Juice Shop est une application réelle, maintenue, avec des centaines de
+dépendances, ce qui rend le travail de triage représentatif.
+
+Le second changement n'a pas été choisi. La plateforme Jit, qui devait
+orchestrer les contrôles de sécurité dans l'intégration continue, est devenue
+inaccessible pendant le projet (section~\ref{sec:jit}). Avec l'accord de
+l'encadrant, obtenu le 6 novembre 2026, nous avons reproduit son plan de
+contrôles avec les outils libres qu'il utilisait.
+
+\section{Déroulement et planning}
+
+La figure~\ref{fig:gantt} présente le déroulement réel du projet. Les
+critères de décision ont été écrits avant le premier scan ; c'est un choix
+de méthode sur lequel nous revenons au chapitre~\ref{ch:methode}.
+
+\begin{figure}[H]
+\centering
+\begin{ganttchart}[
+    hgrid, vgrid={*6{draw=none},dotted},
+    x unit=0.19cm, y unit chart=0.62cm,
+    time slot format=isodate,
+    bar/.append style={fill=bleu!70, draw=bleu},
+    milestone/.append style={fill=rouge, draw=rouge},
+    bar label font=\footnotesize, milestone label font=\footnotesize\itshape,
+    title label font=\footnotesize\bfseries,
+    title/.append style={fill=fond},
+    bar height=0.55, milestone height=0.55
+  ]{2026-10-18}{2026-12-14}
+  \gantttitle{Octobre}{14}\gantttitle{Novembre}{30}\gantttitle{Décembre}{14}\\
+  \ganttbar{Cadrage et critères}{2026-10-18}{2026-10-18}\\
+  \ganttbar{Scan initial Trivy}{2026-10-20}{2026-10-21}\\
+  \ganttbar{Triage (fiches 01 à 21)}{2026-10-21}{2026-10-29}\\
+  \ganttbar{Secrets, SBOM, configurations}{2026-10-29}{2026-10-29}\\
+  \ganttbar{Corrections et contre-audit}{2026-11-04}{2026-11-04}\\
+  \ganttbar{Plan Jit reproduit}{2026-11-04}{2026-11-05}\\
+  \ganttmilestone{Fusion refusée en CI}{2026-11-06}\\
+  \ganttbar{Conformité et gouvernance}{2026-11-07}{2026-12-11}\\
+  \ganttbar{Rapport et soutenance}{2026-12-01}{2026-12-14}
+\end{ganttchart}
+\caption{Déroulement du projet (dates réelles, d'après l'historique du dépôt)}
+\label{fig:gantt}
+\end{figure}
+
+\section{Organisation du travail en binôme}
+
+Nous avons travaillé comme une petite équipe de développement. Tout le
+travail est versionné dans deux dépôts GitHub :
+\begin{itemize}
+  \item le \textbf{dépôt d'audit}, qui contient la méthode, les fiches
+        d'analyse, les rapports bruts des outils, les scripts et les
+        livrables ;
+  \item le \textbf{fork de Juice Shop}, qui contient les corrections et les
+        workflows d'intégration continue.
+\end{itemize}
+
+Chaque modification passe par une branche et une \emph{pull request} avant
+d'être fusionnée dans la branche principale. Le dépôt d'audit compte une
+centaine de commits répartis entre nous deux. Cette discipline a un intérêt
+qui dépasse l'organisation : l'historique git sert lui-même de preuve. On
+peut y vérifier, par exemple, que les critères de livraison ont été écrits
+avant le premier scan.

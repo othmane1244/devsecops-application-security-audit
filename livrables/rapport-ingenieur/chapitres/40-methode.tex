@@ -1,0 +1,176 @@
+\chapter{Méthode et environnement de l'audit}
+\label{ch:methode}
+
+\section{Une démarche en quatre étapes}
+
+Notre démarche repose sur une idée simple : séparer quatre étapes qui sont
+souvent confondues. Chacune répond à une question différente et produit une
+preuve conservée dans le dépôt (figure~\ref{fig:demarche}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  etape/.style={draw=bleu, fill=fond, line width=0.8pt, rounded corners=3pt,
+                minimum width=3.1cm, minimum height=1.15cm, align=center, font=\small},
+  question/.style={font=\footnotesize\itshape, text width=3.1cm, align=center},
+  fl/.style={-{Stealth[length=7pt]}, line width=0.9pt, bleu}]
+  \node[etape] (d) {\textbf{Détecter}\\ scans Trivy};
+  \node[etape, right=0.7cm of d] (p) {\textbf{Prouver}\\ triage, attaques};
+  \node[etape, right=0.7cm of p] (c) {\textbf{Corriger}\\ fork, contre-audit};
+  \node[etape, right=0.7cm of c, fill=bleu, text=white] (de) {\textbf{Décider}\\ livrer ou non};
+  \draw[fl] (d) -- (p); \draw[fl] (p) -- (c); \draw[fl] (c) -- (de);
+  \node[question, below=0.2cm of d] {Que signale l'outil ?};
+  \node[question, below=0.2cm of p] {Qu'est-ce qui est réellement atteignable ?};
+  \node[question, below=0.2cm of c] {La correction casse-t-elle l'application ?};
+  \node[question, below=0.2cm of de] {Selon quels critères ?};
+\end{tikzpicture}
+\caption{Les quatre étapes de la démarche d'audit}
+\label{fig:demarche}
+\end{figure}
+
+La figure~\ref{fig:architecture} montre comment ces étapes s'articulent
+entre nos deux dépôts. L'image de Juice Shop est scannée par Trivy ; les
+rapports bruts sont versionnés dans le dépôt d'audit, où ils sont analysés.
+Les constats démontrés sont corrigés dans le fork, dont l'intégration
+continue empêche ensuite le retour des dépendances vulnérables.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  bloc/.style={draw=bleu, fill=white, line width=0.7pt, rounded corners=2pt,
+               minimum height=0.95cm, align=center, font=\footnotesize, text width=2.7cm},
+  fl/.style={-{Stealth[length=6pt]}, line width=0.8pt, bleu},
+  zone/.style={draw=gris, dashed, rounded corners=4pt, inner sep=8pt}]
+  \node[bloc] (img) {Image Juice Shop\\ v20.3.0 (digest)};
+  \node[bloc, right=0.8cm of img] (trivy) {Trivy 0.76.0\\ vuln., secrets, SBOM};
+  \node[bloc, right=0.8cm of trivy] (rep) {Rapports JSON\\ et SARIF};
+  \node[bloc, below=0.9cm of rep] (tri) {Triage\\ fiches 01 à 22};
+  \node[bloc, left=0.8cm of tri] (cst) {Constats\\ F-001 à F-003};
+  \node[bloc, below=0.9cm of cst] (fix) {Corrections\\ {\scriptsize\code{audit/corrections}}};
+  \node[bloc, right=0.8cm of fix] (ca) {Contre-audit\\ avant / après};
+  \node[bloc, left=0.8cm of fix] (ci) {CI Trivy bloquante\\ + protection};
+  \node[bloc, below=0.9cm of ca, fill=bleu, text=white] (dec) {Décision\\ de livraison};
+  \draw[fl] (img) -- (trivy); \draw[fl] (trivy) -- (rep); \draw[fl] (rep) -- (tri);
+  \draw[fl] (tri) -- (cst); \draw[fl] (cst) -- (fix); \draw[fl] (fix) -- (ca);
+  \draw[fl] (fix) -- (ci); \draw[fl] (ca) -- (dec); \draw[fl] (ci) |- (dec);
+  \begin{scope}[on background layer]
+    \node[zone, fit=(trivy)(rep)(tri)(cst), label={[font=\scriptsize\itshape,text=gris]above:dépôt d'audit}] {};
+    \node[zone, fit=(fix)(ci)(ca), label={[font=\scriptsize\itshape,text=gris]below left:fork \code{juice-shop}}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Organisation de l'audit entre le dépôt d'audit et le fork}
+\label{fig:architecture}
+\end{figure}
+
+\section{Périmètre}
+
+Le tableau~\ref{tab:perimetre} précise ce qui a été audité et ce qui ne l'a
+pas été. Le périmètre est volontairement centré sur ce que les outils du
+sujet savent analyser, plus l'authentification, où se trouvaient les
+constats les plus graves.
+
+\begin{table}[H]
+\centering
+\caption{Périmètre de l'audit}
+\label{tab:perimetre}
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+\textbf{Inclus} & \textbf{Exclu} \\
+\midrule
+Image \code{v20.3.0} linux/amd64 : paquets npm et Debian, secrets, configuration & Infrastructure d'hébergement réelle, réseau \\
+Code du fork : sources, fichier de verrouillage, Dockerfile, IaC, workflows & Test d'intrusion complet (OWASP WSTG) \\
+Authentification JWT, attaquée avant et après correction & Journalisation, organisation, continuité d'activité \\
+Contrôle Trivy en CI et protection de branche & Plateforme Jit elle-même, inaccessible \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Environnement et identification des images}
+
+Tout l'audit a été réalisé sur nos postes, sous Windows~11 avec Docker
+Desktop (moteur WSL~2). L'application n'a jamais été publiée ailleurs que
+sur l'adresse locale \code{127.0.0.1}. Les versions exactes des outils sont
+données en annexe~\ref{an:reproduction}.
+
+Nous avons désigné chaque image par son \textbf{empreinte} (digest) plutôt que
+par son nom. Un nom comme \code{v20.3.0} peut être réattribué à une autre
+image ; l'empreinte, calculée sur le contenu, identifie une image octet par
+octet. Le tableau~\ref{tab:images} donne les identifiants des deux images
+comparées.
+
+\begin{table}[H]
+\centering
+\caption{Identification des images auditées}
+\label{tab:images}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.6cm}L@{}}
+\toprule
+Image d'origine & \code{bkimminich/juice-shop:v20.3.0} ; index OCI \code{sha256:cea5a4af\ldots 3bf27} ; configuration \code{sha256:40606cfb\ldots 823c} \\
+Image corrigée & \code{juice-shop-corrige:audit-lock}, construite depuis le fork ; configuration \code{sha256:e250af15\ldots c37d} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Deux remarques sur ce tableau. D'abord, Docker Desktop affiche l'empreinte
+de l'\emph{index} multi-plateforme (\code{cea5\ldots}), alors que Trivy
+indique celle de la \emph{configuration} linux/amd64 (\code{4060\ldots}) :
+il s'agit bien de la même image, ce qui nous a demandé une vérification
+spécifique. Ensuite, l'image corrigée est un nouvel artefact, avec sa propre
+empreinte. Ce qui rend la comparaison équitable n'est donc pas l'identité
+des images, mais le fait qu'elles ont été scannées avec la même base de
+vulnérabilités.
+
+\section{Méthode de notation}
+\label{sec:notation}
+
+Nous avons donné à chaque constat deux notes, qui répondent à deux questions
+différentes.
+
+\paragraph{Le score CVSS 3.1} mesure la gravité intrinsèque de la faille. Nous
+avons retenu la version~3.1 plutôt que la~4.0, parce que c'est celle des avis
+publiés par la NVD et repris par Trivy : nos scores restent ainsi
+comparables à ceux du scan. Les vecteurs sont calculés par nous, à partir des
+conditions d'exploitation que nous avons effectivement observées.
+
+\paragraph{La criticité retenue} croise l'impact pour le métier et la
+difficulté d'exploitation dans ce déploiement précis
+(tableau~\ref{tab:matrice}). C'est elle qui fixe la priorité de traitement,
+car le score CVSS ne tient pas compte de l'atteignabilité.
+
+\begin{table}[H]
+\centering
+\caption{Matrice de criticité : impact $\times$ difficulté d'exploitation}
+\label{tab:matrice}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Impact} $\backslash$ \textbf{Difficulté} & Très faible & Faible & Moyenne & Élevée \\
+\midrule
+Critique & \cellcolor{rouge!25}Critique & \cellcolor{rouge!25}Critique & \cellcolor{orange!25}Élevée & \cellcolor{yellow!25}Moyenne \\
+Élevé    & \cellcolor{rouge!25}Critique & \cellcolor{orange!25}Élevée & \cellcolor{orange!25}Élevée & \cellcolor{yellow!25}Moyenne \\
+Moyen    & \cellcolor{orange!25}Élevée & \cellcolor{yellow!25}Moyenne & \cellcolor{yellow!25}Moyenne & Faible \\
+Faible   & \cellcolor{yellow!25}Moyenne & Faible & Faible & Faible \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'impact est critique lorsqu'un attaquant peut compromettre tous les comptes
+ou exécuter du code, élevé en cas de compromission partielle ou de fuite de
+secrets, moyen pour un déni de service. La difficulté est très faible
+lorsqu'une seule requête sans compte suffit, et élevée lorsque les
+prérequis n'ont pas été observés.
+
+\section{Des critères de livraison fixés avant les scans}
+
+La dernière règle de méthode est la plus importante pour la crédibilité de
+la décision. Les critères de livraison ont été écrits le 18 octobre 2026,
+\emph{avant} le premier scan, dans notre plan de réalisation. Ils prévoient
+quatre issues possibles :
+\begin{enumerate}
+  \item \textbf{audit incomplet}, si un contrôle obligatoire n'a pas pu être
+        réalisé ;
+  \item \textbf{livraison bloquée}, si un défaut critique atteignable subsiste ;
+  \item \textbf{livraison sous conditions}, si les risques restants sont
+        acceptés et encadrés ;
+  \item \textbf{critères satisfaits} sur le périmètre audité.
+\end{enumerate}
+Écrire ces critères à l'avance empêche de les ajuster au résultat obtenu.
+L'historique git permet de le vérifier.
