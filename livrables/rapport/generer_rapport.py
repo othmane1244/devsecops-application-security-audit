@@ -512,6 +512,43 @@ def sommaire(R):
     )
 
 
+def synthese_direction(R):
+    R.h1("Synthèse pour la direction")
+    R.para(
+        "Cette page s'adresse au RSSI et à la direction. Elle résume l'audit sans prérequis "
+        "technique ; le détail et les preuves figurent dans la suite du rapport et en annexe."
+    )
+    R.tableau(
+        ["Question", "Réponse"],
+        [
+            ["Quel système a été audité ?", "OWASP Juice Shop v20.3.0 : image Docker figée par son empreinte (digest), code source et chaîne d'intégration continue d'un fork contrôlé par l'équipe. Audit en boîte blanche, sur instances locales, du 18 octobre au 11 décembre 2026."],
+            ["Quel est le niveau de risque ?", "**Critique en exposition réelle** : injections SQL, exécution de code (`eval`) et listage de répertoires sensibles, sans authentification. Ces défauts sont voulus par l'application, qui est une cible d'entraînement."],
+            ["Quelles sont les vulnérabilités critiques ?", "Trois failles de l'authentification, démontrées : n'importe qui pouvait **forger un jeton d'administrateur** qui ne périme jamais (F-001, F-002, F-003)."],
+            ["Qu'est-ce qui a été corrigé ?", "Les trois failles : bibliothèques mises à jour, algorithme de signature imposé, clé retirée du code, expiration appliquée. Jetons forgés refusés (HTTP 200 → **401**), **aucune régression** (417/417 et 545/545 tests)."],
+            ["Comment éviter leur retour ?", "Un contrôle Trivy **bloquant** en intégration continue : une modification qui réintroduit une dépendance vulnérable ne peut plus être fusionnée, même par un administrateur (démontré)."],
+            ["Quelle est la décision ?", "**Livraison bloquée** pour toute exposition réelle. **Acceptée sous conditions** uniquement comme cible pédagogique isolée (réseau local, données fictives)."],
+        ],
+        [4.6, 11.4], "L'audit en six questions", gras_col0=True,
+    )
+    R.tableau(
+        ["Réf.", "Vulnérabilité", "Sévérité", "CVSS 3.1", "Statut"],
+        [
+            ["F-001", "Confusion d'algorithme JWT (`alg: none`, HS256)", "Critique", "9.1", "Corrigé, vérifié"],
+            ["F-002", "Clé privée de signature JWT codée en dur", "Critique", "9.1", "Corrigé, vérifié"],
+            ["F-003", "Jetons JWT sans expiration", "Élevée", "7.4", "Corrigé, vérifié"],
+        ],
+        [1.4, 7.6, 2.2, 2.0, 2.8], "Vulnérabilités démontrées (registre complet en annexe A)", gras_col0=True,
+    )
+    R.encadre(
+        "Actions attendues de la direction",
+        "1) Ne pas exposer cette application hors d'un réseau isolé. 2) Valider l'acceptation du "
+        "risque pour l'usage pédagogique (chapitre « Validation »). 3) Faire réaliser avant le "
+        "31 décembre 2026 les deux actions datées du plan de remédiation (§ 4.4) : revue des "
+        "28 exceptions de la CI et mise à jour de `body-parser`.",
+        genre="alerte",
+    )
+
+
 def introduction(R):
     R.h1("Introduction générale")
     R.h2("Contexte")
@@ -550,11 +587,13 @@ def introduction(R):
     R.h2("Organisation du rapport")
     R.para(
         "Le chapitre 1 présente le **cadre théorique** : DevSecOps, analyse des dépendances, "
-        "référentiels de vulnérabilités, jetons JWT et cadre de conformité. Le chapitre 2 décrit "
-        "la **démarche** et l'environnement. Le chapitre 3 expose la **réalisation pratique**, du "
-        "scan initial au contrôle bloquant en CI. Le chapitre 4 traite de la **conformité, de la "
-        "gouvernance et de la décision**. Le chapitre 5 énonce les **limites et contraintes**, "
-        "avant la conclusion générale."
+        "référentiels de vulnérabilités, jetons JWT et cadre de conformité. Le chapitre 2 fixe "
+        "la **mission**, le périmètre et la **méthode de notation**. Le chapitre 3 expose la "
+        "**réalisation pratique**, du scan initial au contrôle bloquant en CI. Le chapitre 4 traite "
+        "de la **conformité, de la décision et du plan de remédiation**. Le chapitre 5 énonce les "
+        "**limites et contraintes**. Après la conclusion, un chapitre de **validation** prépare "
+        "l'acceptation formelle du risque ; les annexes donnent le **registre des "
+        "vulnérabilités**, les **preuves** et la procédure de reproduction."
     )
 
 
@@ -668,8 +707,55 @@ def theorie(R):
 
 
 def demarche(R):
-    R.h1("2. Démarche et environnement")
-    R.h2("2.1 Une méthode en quatre étapes")
+    R.h1("2. Mission, périmètre et méthode")
+    R.h2("2.1 Lettre de mission")
+    R.para(
+        "Le sujet fixé par l'enseignant tient lieu de lettre de mission. Ses éléments ont été "
+        "formalisés dans une note de cadrage selon ISO 19011, conservée dans le dépôt d'audit."
+    )
+    R.tableau(
+        ["Élément", "Contenu"],
+        [
+            ["Objet", "Audit de sécurité applicative d'une application moderne à l'aide de Trivy et du plan de sécurité de Jit"],
+            ["Objectifs", "Vérifier les résultats des outils ; séparer les détections des défauts atteignables ; corriger et vérifier ; rendre une décision de livraison argumentée"],
+            ["Commanditaire", "Pr. Abdelhadi ZINEDDINE, module « Compliance et Gouvernance », ENSA Béni Mellal"],
+            ["Auditeurs", "OTHMANE ALIOUALI et AIT KARROUM YOUSSEF"],
+            ["Responsable de mission", "À désigner par l'équipe (action A3 du plan de remédiation)"],
+            ["Type et mode", "Audit interne (1re partie), en boîte blanche : accès au code, à l'image et aux droits d'administration du fork"],
+            ["Autorisation", "Application open source exécutée sur le poste des auditeurs ; fork appartenant à l'équipe. **Aucun système tiers n'a été testé** (loi 07-03)."],
+            ["Livrables", "Rapport, codes sources et scripts, preuves brutes, présentation, vidéo de démonstration"],
+        ],
+        [4.2, 11.8], "Lettre de mission", gras_col0=True,
+    )
+    R.h2("2.2 Périmètre, environnement et calendrier")
+    R.tableau(
+        ["Inclus", "Exclu"],
+        [
+            ["Image `v20.3.0` linux/amd64 : paquets npm et Debian, secrets, configurations", "Infrastructure d'hébergement réelle, réseau, poste de travail"],
+            ["Code du fork : sources, lockfile, Dockerfile, IaC, workflows GitHub", "Test d'intrusion complet (OWASP WSTG)"],
+            ["Authentification JWT (tests d'attaque avant et après correction)", "Journalisation, organisation, sécurité physique, continuité"],
+            ["Contrôle Trivy en CI et protection de branche", "Plateforme Jit elle-même, inaccessible (chapitre 5)"],
+        ],
+        [8.0, 8.0], "Périmètre de l'audit",
+    )
+    R.tableau(
+        ["Date (2026)", "Étape"],
+        [
+            ["18 octobre", "Plan de réalisation et critères de livraison, avant tout scan"],
+            ["20 octobre", "Scan initial Trivy de l'image (98 détections)"],
+            ["20 – 29 octobre", "Triage manuel, fiches d'analyse 01 à 21, synthèse des risques"],
+            ["4 novembre", "Corrections dans le fork, contre-audit, rescan à base identique"],
+            ["6 novembre", "Démonstration du blocage en CI ; validation de la substitution de Jit par l'encadrant"],
+            ["11 décembre", "Matrice de conformité, note de cadrage, plan d'actions"],
+        ],
+        [3.6, 12.4], "Calendrier de la mission", gras_col0=True,
+    )
+    R.para(
+        "**Limites de la mission.** Résultats datés (la base Trivy change chaque jour), "
+        "environnement de référence unique (Windows, Docker Desktop, WSL 2), indépendance "
+        "réduite puisque l'équipe audite et corrige son propre fork."
+    )
+    R.h2("2.3 Une méthode en quatre étapes")
     R.para(
         "Le projet sépare systématiquement quatre étapes que l'on confond souvent. Chacune produit "
         "une preuve conservée dans le dépôt."
@@ -685,7 +771,7 @@ def demarche(R):
         ],
         [3.0, 6.0, 7.0], "Les quatre étapes de la démarche", gras_col0=True,
     )
-    R.h2("2.2 Cible et environnement")
+    R.h2("2.4 Cible et environnement")
     R.tableau(
         ["Élément", "Valeur"],
         [
@@ -705,7 +791,40 @@ def demarche(R):
         "il garantit que l'image analysée, corrigée et re-scannée est toujours la même, et qu'un "
         "tiers peut rejouer l'audit.",
     )
-    R.h2("2.3 Des critères de livraison fixés avant les scans")
+    R.h2("2.5 Méthodologie de notation")
+    R.para(
+        "Chaque constat reçoit deux notes, qui répondent à deux questions différentes."
+    )
+    R.puces([
+        "**Le score CVSS 3.1** mesure la gravité intrinsèque de la faille, selon le vecteur "
+        "standard (vecteur d'attaque, complexité, privilèges, impact). La version 3.1 est retenue "
+        "parce que c'est celle des avis publiés par la NVD et repris par Trivy : les scores des "
+        "constats restent ainsi comparables à ceux du scan. Les vecteurs sont calculés par "
+        "l'équipe et figurent dans le registre (annexe A).",
+        "**La criticité retenue** croise l'**impact métier** et la **difficulté d'exploitation** "
+        "observée dans ce déploiement. C'est elle qui fixe la priorité de traitement, car le "
+        "score CVSS ignore si le code vulnérable est réellement atteint.",
+    ])
+    R.tableau(
+        ["Impact \\ Difficulté", "Très faible", "Faible", "Moyenne", "Élevée"],
+        [
+            ["Critique", "Critique", "Critique", "Élevée", "Moyenne"],
+            ["Élevé", "Critique", "Élevée", "Élevée", "Moyenne"],
+            ["Moyen", "Élevée", "Moyenne", "Moyenne", "Faible"],
+            ["Faible", "Moyenne", "Faible", "Faible", "Faible"],
+        ],
+        [3.6, 3.1, 3.1, 3.1, 3.1], "Matrice de criticité : impact métier × difficulté d'exploitation", gras_col0=True,
+    )
+    R.para(
+        "**Impact** : critique (compromission de tous les comptes ou de la base, exécution de "
+        "code), élevé (compromission partielle, fuite de secrets), moyen (déni de service, fuite "
+        "limitée), faible. **Difficulté** : très faible (une requête, sans compte), faible (compte "
+        "standard ou outil public), moyenne (prérequis de configuration), élevée (prérequis non "
+        "observés). La criticité donne la **priorité** du plan de remédiation : P1 pour critique "
+        "et élevée, P2 pour moyenne, P3 pour faible."
+    )
+
+    R.h2("2.6 Des critères de livraison fixés avant les scans")
     R.para(
         "Les critères de décision ont été écrits **avant** le premier scan, pour qu'ils ne puissent "
         "pas être ajustés au résultat. Le plan prévoit quatre issues possibles : **audit "
@@ -745,10 +864,25 @@ def pratique(R):
         "chemin d'authentification."
     )
     R.figure("D05_Triage", "Répartition des 98 détections et entonnoir de triage : 98 → 84 → 3")
-    R.para(
-        "Après retrait des doublons (une même vulnérabilité remontée pour plusieurs copies d'un "
-        "paquet), il reste 84 vulnérabilités distinctes. Le triage en retient **trois** dont "
-        "l'exploitation est démontrable, toutes situées sur l'**authentification JWT**."
+    R.para("Le passage de 98 détections à 3 constats suit trois étapes, chacune vérifiable dans le dépôt :")
+    R.tableau(
+        ["Étape", "Règle appliquée", "Résultat"],
+        [
+            ["1. Dédoublonnage", "Une détection Trivy est un couple (avis, installation de paquet). Un même avis signalé pour deux copies d'un paquet compte deux fois ; les 98 lignes portent **87 identifiants** différents.", "98 → 87"],
+            ["2. Rapprochement des alias", "Trois avis sont publiés sous deux identifiants (ex. `NSWG-ECO-17` = `CVE-2015-9235`). Ils sont fusionnés.", "87 → **84** avis distincts"],
+            ["3. Triage d'atteignabilité", "Pour chaque avis : le paquet est-il chargé à l'exécution ? La fonction vulnérable est-elle appelée ? Une entrée contrôlée par un attaquant y parvient-elle ? Chaque avis reçoit une priorité de vérification P1, P2 ou P3.", "Priorités P1 à P3"],
+            ["4. Démonstration", "Seul un défaut **démontré** (attaque rejouée ou preuve cryptographique) devient un constat.", "**3** constats"],
+        ],
+        [3.4, 9.6, 3.0], "Méthode de passage des 98 détections aux 3 constats", gras_col0=True,
+    )
+    R.encadre(
+        "Précision sur l'origine des trois constats",
+        "Les trois constats ne sont pas un simple sous-ensemble des 84 avis. **F-001** vient bien "
+        "d'un avis du scan (`CVE-2015-9235`). **F-002** vient du **contrôle de secrets** de Trivy, "
+        "qui a trouvé la clé privée dans le code. **F-003** a été découvert en lisant le code de "
+        "la bibliothèque JWT au cours du triage. Les autres avis restent documentés : ils sont "
+        "soit non atteints, soit atteignables sous des conditions non démontrées (risques "
+        "résiduels du chapitre 5).",
     )
 
     R.h2("3.3 Trois constats démontrés")
@@ -844,6 +978,16 @@ def pratique(R):
         "propriétaire et administrateur :"
     )
     R.code(['HTTP 405 — {"message":"2 of 2 required status checks are failing."}'])
+    R.encadre(
+        "Ce que signifie ce code 405",
+        "Dans l'API REST de GitHub, la demande de fusion (`PUT /repos/{propriétaire}/{dépôt}/pulls/{n}/merge`) "
+        "répond **405** quand la pull request **n'est pas fusionnable**. Ici, la requête est "
+        "authentifiée et bien formée, et le compte a les droits d'administration : le refus vient "
+        "uniquement de la **protection de branche**, dont les deux contrôles obligatoires échouent "
+        "(le message le dit explicitement). Ce n'est donc ni une erreur technique ni un défaut de "
+        "droits : c'est la politique de sécurité qui s'applique, administrateurs compris. La "
+        "branche protégée est restée au même commit avant et après la tentative.",
+    )
     R.figure("D09_CI", "Démonstration du blocage : la fusion est refusée à un administrateur")
     R.para(
         "Le refus est attesté par la réponse de l'API, conservée dans le dépôt, et pas seulement "
@@ -869,6 +1013,15 @@ def pratique(R):
         [1.8, 2.8, 1.8, 1.8, 7.8], "Résultats du plan reproduit (* pas de fichier de verrouillage dans l'image d'origine)",
     )
     R.encadre(
+        "Ces chiffres ne se comparent pas entre eux",
+        "Chaque outil compte une unité différente : Semgrep compte des **correspondances de "
+        "règles** dans le code, OSV-Scanner des **avis par paquet**, Gitleaks des **occurrences de "
+        "secrets** et KICS des **constats de configuration** "
+        "par fichier. Leurs périmètres diffèrent aussi. On ne peut donc ni additionner ces "
+        "nombres ni dire qu'un outil « trouve plus » qu'un autre. Seule la lecture **colonne par "
+        "colonne**, avant et après correction, a un sens.",
+    )
+    R.encadre(
         "Honnêteté du résultat",
         "Ce n'est pas un audit Jit. Les résultats sont ceux de ces quatre outils, et ils ne sont "
         "jamais présentés comme des résultats Jit. Les fonctions propres à la plateforme "
@@ -892,10 +1045,26 @@ def conformite(R):
     )
     R.para(
         "Un rattachement n'est pas une preuve : il range un constat dans un référentiel. Les "
-        "identifiants ont été vérifiés un par un dans les sources officielles. Deux rattachements "
-        "attendus n'existent pas littéralement dans ASVS 4.0.3 (aucune exigence ne nomme un "
-        "algorithme de signature ni n'interdit une clé « codée en dur ») ; ils sont signalés comme "
-        "tels plutôt que forcés."
+        "identifiants ont été vérifiés un par un dans les sources officielles le 11 décembre "
+        "2026. Le tableau suivant précise, pour chaque exigence ASVS, **ce qu'elle demande** et "
+        "**la nature du lien** avec le constat :"
+    )
+    R.tableau(
+        ["Réf.", "Exigence ASVS 4.0.3 (résumé)", "Nature du lien"],
+        [
+            ["F-001", "V3.5.3 : les jetons sans état sont protégés par signature contre la falsification, y compris le « null cipher »", "**Littéral** : le « null cipher » est exactement `alg: none`"],
+            ["F-002", "V6.4.1 : un coffre de secrets crée, stocke et détruit les secrets ; V6.4.2 : le matériel de clé n'est pas exposé à l'application", "**Par conséquence** : aucune exigence n'interdit littéralement une clé « codée en dur »"],
+            ["F-003", "V3.3.1 : l'expiration invalide le jeton ; V3.3.2 : ré-authentification périodique (niveau 2 : 30 min d'inactivité)", "**Littéral** pour V3.3.1 ; V3.3.2 **reste non satisfaite** après correction"],
+        ],
+        [1.4, 9.0, 5.6], "Vérification des rattachements ASVS", gras_col0=True,
+    )
+    R.para(
+        "Deux réserves s'appliquent. Les intitulés des contrôles ISO/IEC 27001:2022 proviennent "
+        "de sources secondaires concordantes, le texte officiel étant payant : ils servent de "
+        "repère, pas de citation formelle. Les tâches NIST SSDF (PW.5.1 codage sécurisé, RV.1.2 "
+        "revue du code, PS.1.1 protection du code, PW.1.3 fonctions de sécurité standard) ont été "
+        "relevées dans le tableau officiel du NIST ; elles décrivent la **pratique** qui aurait "
+        "évité le défaut, pas une exigence que le défaut violerait mot pour mot."
     )
     R.para(
         "Côté réglementation marocaine, F-002 relève de la règle DNSSI **CRYPTO-MES-GESTCLE** "
@@ -947,6 +1116,54 @@ def conformite(R):
         "pédagogiques. Les « corriger » détruirait l'intérêt de l'application. Le blocage en "
         "exposition réelle n'attend donc pas un correctif : il est définitif pour cette application.",
         genre="alerte",
+    )
+    R.para(
+        "Accepter un risque pour une cible pédagogique et l'accepter en production sont deux "
+        "décisions de nature différente. Le présent audit ne prononce que la première :"
+    )
+    R.tableau(
+        ["", "Cible pédagogique isolée", "Production"],
+        [
+            ["Décision de l'audit", "Risques résiduels **acceptés sous conditions**", "**Aucune acceptation** : livraison bloquée"],
+            ["Données exposées", "Fictives", "Réelles, dont des données personnelles (loi 09-08)"],
+            ["Exposition", "Réseau local, `127.0.0.1`", "Internet ou réseau d'entreprise"],
+            ["Qui accepte le risque", "Le commanditaire, pour l'usage pédagogique", "Le propriétaire du risque (direction métier), après avis du RSSI"],
+            ["Ce qu'il faudrait pour accepter", "Respecter les conditions ci-dessus ; revoir les exceptions au 31/12/2026", "Corriger R-01 à R-05 (injections, `eval`, listages, MarsDB, `hbs`), puis un nouvel audit ; une acceptation formelle ne suffirait pas"],
+        ],
+        [3.6, 5.6, 6.8], "Acceptation du risque : cible pédagogique et production", gras_col0=True,
+    )
+    R.para(
+        "Les conditions de l'acceptation pédagogique sont : exécution uniquement en réseau isolé, "
+        "données fictives, aucune réutilisation de la clé ou des comptes de démonstration, revue "
+        "des 28 exceptions de la CI à leur échéance. Si l'une n'est plus respectée, l'acceptation "
+        "tombe."
+    )
+
+    R.h2("4.4 Plan de remédiation")
+    R.para(
+        "Les corrections des trois constats sont **déjà réalisées et vérifiées** (§ 3.4). Le plan "
+        "ci-dessous liste ce qui reste à faire. La priorité découle de la criticité (§ 2.5) ; "
+        "les responsables sont des rôles, l'application n'ayant pas d'organisation réelle."
+    )
+    R.tableau(
+        ["#", "Action", "Prio.", "Responsable", "Échéance", "Statut"],
+        [
+            ["A2", "Revoir les 28 exceptions de `.trivyignore.yaml` : motif, responsable, échéance", "P1", "Responsable de l'audit", "31/12/2026", "À faire"],
+            ["A1", "Mettre à jour `body-parser` vers 1.20.9 (R-06), rejouer Trivy et les tests", "P2", "Équipe de développement", "31/12/2026", "À faire"],
+            ["A3", "Désigner le responsable de mission", "P2", "Équipe d'audit", "Avant la soutenance", "À faire"],
+            ["A4", "Joindre la trace écrite de la validation de la substitution de Jit", "P2", "Équipe d'audit", "Avant la soutenance", "Courriel préparé"],
+            ["A6", "Fournir la clé JWT par `JWT_PRIVATE_KEY_FILE` dans tout déploiement à plusieurs instances", "P2", "Exploitant", "Au déploiement", "Documenté"],
+            ["A5", "Signer la charte d'éthique des auditeurs", "P3", "Chaque auditeur", "Avant la soutenance", "À faire"],
+            ["A7", "Expiration sur inactivité et révocation des jetons (R-08, ASVS V3.3.2)", "P2", "Équipe de développement", "Si exposition réelle", "Non planifié"],
+            ["A8", "Auditer la journalisation (OWASP A09, loi 05-20 art. 26)", "P2", "Équipe d'audit", "Audit de suivi", "Hors périmètre"],
+            ["A9", "Requêtes paramétrées, suppression d'`eval` et des listages (R-01 à R-03)", "P1", "Équipe de développement", "Si exposition réelle", "Sans objet ici"],
+            ["A10", "Remplacer MarsDB (R-04)", "P1", "Équipe de développement", "Si exposition réelle", "Sans objet ici"],
+        ],
+        [1.2, 6.2, 1.2, 2.9, 2.4, 2.1], "Plan de remédiation", gras_col0=True,
+    )
+    R.para(
+        "A9 et A10 ne s'appliquent qu'en cas d'exposition, que la décision exclut. Un **audit "
+        "de suivi** est recommandé après A1 et A2."
     )
 
 
@@ -1045,7 +1262,7 @@ def conclusion(R):
 
 
 def annexe(R):
-    R.h1("Annexe – Livrables et reproduction")
+    R.h1("Annexe C – Livrables et reproduction")
     R.tableau(
         ["Livrable", "Contenu"],
         [
@@ -1079,6 +1296,160 @@ def annexe(R):
     ])
 
 
+def validation(R):
+    R.h1("Validation du rapport et acceptation du risque")
+    R.para(
+        "Ce chapitre formalise la clôture de l'audit. Les signatures sont apposées lors de la "
+        "réunion de clôture qui suit la soutenance ; tant qu'elles manquent, l'acceptation du "
+        "risque n'est **pas** prononcée."
+    )
+    R.h2("Attestation des auditeurs")
+    R.para(
+        "Les auditeurs attestent que les constats de ce rapport reposent sur les preuves "
+        "conservées dans le dépôt d'audit, que les limites du travail sont déclarées au "
+        "chapitre 5, et qu'aucun système tiers n'a été testé."
+    )
+    R.tableau(
+        ["Auditeur", "Date", "Signature"],
+        [["OTHMANE ALIOUALI", "", ""], ["AIT KARROUM YOUSSEF", "", ""]],
+        [7.0, 3.5, 5.5], "Signatures des auditeurs", gras_col0=True,
+    )
+    R.h2("Acceptation formelle du risque résiduel")
+    R.para(
+        "Le commanditaire déclare avoir pris connaissance des risques résiduels R-01 à R-09 "
+        "(annexe A) et choisit l'une des décisions suivantes :"
+    )
+    R.puces([
+        "☐ **Accepter** ces risques pour l'**usage pédagogique isolé** seulement, aux conditions du § 4.3.",
+        "☐ **Refuser** l'acceptation : des mesures complémentaires sont demandées (à préciser).",
+    ])
+    R.para(
+        "Aucune acceptation n'est possible pour une mise en production : la décision de "
+        "livraison la bloque (§ 4.3)."
+    )
+    R.tableau(
+        ["Rôle", "Nom", "Date", "Signature"],
+        [
+            ["Commanditaire", "Pr. Abdelhadi ZINEDDINE", "", ""],
+            ["Responsable de mission", "", "", ""],
+        ],
+        [4.2, 5.4, 2.6, 3.8], "Validation par le commanditaire", gras_col0=True,
+    )
+
+
+def fiche_registre(R, ref, titre, lignes):
+    R.h2(f"{ref} – {titre}")
+    R.tableau(["Champ", "Valeur"], lignes, [4.0, 12.0], f"Registre : {ref}", gras_col0=True)
+
+
+def annexe_registre(R):
+    R.h1("Annexe A – Registre des vulnérabilités")
+    R.para(
+        "Le registre reprend chaque constat avec ses identifiants, sa notation (§ 2.5), ses "
+        "preuves et son statut. Les chemins de preuve sont relatifs au dépôt d'audit. Les "
+        "vecteurs CVSS 3.1 sont calculés par l'équipe pour ce déploiement."
+    )
+    fiche_registre(R, "F-001", "Confusion d'algorithme JWT", [
+        ["Source", "Scan Trivy initial : avis `CVE-2015-9235` (CRITICAL) sur `jsonwebtoken` 0.1.0 et 0.4.0"],
+        ["Identifiants", "CVE-2015-9235 ; CWE-347 ; OWASP A02:2021, A07:2021 ; ASVS V3.5.3"],
+        ["Emplacement", "Vérificateurs JWT de l'application (`express-jwt` 0.1.3, `jsonwebtoken` 0.1.0 / 0.4.0), sans liste d'algorithmes autorisés"],
+        ["CVSS 3.1", "`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` = **9.1** : une requête réseau, sans compte ; lecture et modification des données de tout compte"],
+        ["Criticité retenue", "**Critique** (impact critique × difficulté très faible)"],
+        ["Impact", "Contournement complet de l'authentification sur les routes protégées"],
+        ["Preuve", "Jetons `alg: none` et HS256 acceptés (HTTP 200) : `reports/contre-audit/jwt-fonctionnel-origine.json`"],
+        ["Recommandation", "`express-jwt` 8.5.1, `jsonwebtoken` 9.0.3, `jws` 4.0.1 ; `algorithms: ['RS256']` dans chaque vérificateur"],
+        ["Statut", "**Corrigé et vérifié** : HTTP 401 (`jwt-fonctionnel-corrige.json`) ; CVE absente du scan de l'image corrigée"],
+    ])
+    fiche_registre(R, "F-002", "Clé privée de signature JWT codée en dur", [
+        ["Source", "Contrôle de secrets Trivy (S-01, S-02), confirmé par Gitleaks et Semgrep"],
+        ["Identifiants", "CWE-321, CWE-798 ; OWASP A02:2021 ; ASVS V6.4.1, V6.4.2 ; DNSSI CRYPTO-MES-GESTCLE"],
+        ["Emplacement", "`lib/insecurity.ts:21` et sa copie compilée `build/lib/insecurity.js:55` ; paire de `encryptionkeys/jwt.pub`"],
+        ["CVSS 3.1", "`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` = **9.1** : la clé est publique ; tout jeton signé avec elle est accepté"],
+        ["Criticité retenue", "**Critique** (impact critique × difficulté très faible)"],
+        ["Impact", "Signature d'un jeton valide pour n'importe quel utilisateur ou rôle, y compris administrateur"],
+        ["Preuve", "Paire vérifiée cryptographiquement (`scripts/keycheck.py`, 4/11/2026) ; jeton RS256 forgé accepté (HTTP 200) : `jwt-fonctionnel-origine.json`"],
+        ["Recommandation", "Clé lue depuis `JWT_PRIVATE_KEY` ou `JWT_PRIVATE_KEY_FILE`, sinon paire RSA-2048 éphémère ; en production, coffre de secrets"],
+        ["Statut", "**Corrigé et vérifié** : jeton signé avec l'ancienne clé refusé (401) ; clé absente des scans Trivy, Gitleaks et Semgrep"],
+    ])
+    fiche_registre(R, "F-003", "Jetons sans expiration", [
+        ["Source", "Lecture du code au cours du triage : `jsonwebtoken` 0.4.0 ignore l'option `expiresIn`"],
+        ["Identifiants", "CWE-613 ; OWASP A07:2021 ; ASVS V3.3.1, V3.3.2"],
+        ["Emplacement", "Fonction `authorize()`, `lib/insecurity.ts:54` (copie compilée `build/lib/insecurity.js:72`)"],
+        ["CVSS 3.1", "`AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N` = **7.4** : il faut d'abord obtenir un jeton (complexité élevée)"],
+        ["Criticité retenue", "**Élevée** (impact élevé × difficulté faible) ; aggrave F-002 : un jeton forgé ne périme jamais"],
+        ["Impact", "Un jeton volé ou forgé reste valable indéfiniment"],
+        ["Preuve", "Aucun champ `exp` dans le jeton émis : `jwt-fonctionnel-origine.json`"],
+        ["Recommandation", "`jsonwebtoken` 9, qui applique `expiresIn` ; à terme, expiration sur inactivité et révocation (A7)"],
+        ["Statut", "**Corrigé et vérifié** : `exp − iat = 6 h`, jeton expiré refusé (401). ASVS V3.3.2 reste non satisfaite (R-08)"],
+    ])
+    R.h2("Risques résiduels")
+    R.tableau(
+        ["Réf.", "Risque", "Criticité", "Statut"],
+        [
+            ["R-01", "Injections SQL à la connexion et à la recherche", "Critique", "Accepté, cible isolée seulement (défi volontaire)"],
+            ["R-02", "`eval` sur le profil utilisateur", "Critique", "Accepté, cible isolée seulement (défi volontaire)"],
+            ["R-03", "Listage de `/encryptionkeys`, `/ftp`, `/support/logs`", "Critique", "Accepté, cible isolée seulement (défi volontaire)"],
+            ["R-04", "MarsDB 0.6.11 : `$where` passé à `Function`, aucun correctif", "Élevée", "Accepté, sans correctif possible"],
+            ["R-05", "`hbs` 4.3.1 : champ `layout` contrôlé (`POST /dataerasure`)", "Élevée", "Accepté, cible isolée seulement"],
+            ["R-06", "`body-parser` 1.20.8, CVE-2026-111181", "Moyenne", "**À corriger** (A1)"],
+            ["R-07", "`decompress` 4.2.1, deux CRITICAL sans correctif", "Moyenne", "Suivi manuel"],
+            ["R-08", "Jetons valables 6 h, sans révocation", "Faible", "Résiduel (A7)"],
+            ["R-09", "`file-type` 16.5.4, CVE-2026-31808 (déni de service)", "Moyenne", "**Corrigé et vérifié**"],
+        ],
+        [1.3, 7.2, 2.1, 5.4], "Registre des risques résiduels", gras_col0=True,
+    )
+
+
+def annexe_preuves(R):
+    R.h1("Annexe B – Preuves")
+    R.para(
+        "Toutes les preuves sont des fichiers bruts conservés dans le dépôt d'audit. Les secrets "
+        "y sont expurgés ; les sorties brutes des détecteurs de secrets ne sont pas versionnées."
+    )
+    R.tableau(
+        ["Preuve", "Fichier"],
+        [
+            ["Scan Trivy initial (98 détections)", "`reports/trivy-image-initial.json`"],
+            ["SBOM CycloneDX de l'image", "`reports/sbom/juice-shop-initial.cdx.json`"],
+            ["Rescan à base identique (124) et image corrigée (105)", "`reports/trivy-image-v20.3.0-rescan.json`, `reports/trivy-image-corrige.json`"],
+            ["Comparaison avant / après", "`reports/contre-audit/comparaison-trivy.json`"],
+            ["Attaques JWT, origine (4/9) et corrigé (9/9)", "`reports/contre-audit/jwt-fonctionnel-origine.json`, `-corrige.json`"],
+            ["Fusion refusée (HTTP 405) et run CI en échec", "`reports/demonstration-blocage/tentative-fusion.json`, `run-audit-trivy-t06.json`"],
+            ["Protection de branche relue par l'API", "`reports/demonstration-blocage/protection-audit-corrections.json`"],
+            ["Plan Jit reproduit (SARIF, JSON)", "`reports/plan-jit-oss/`"],
+            ["Indisponibilité de Jit", "`reports/jit-disponibilite/`"],
+        ],
+        [7.0, 9.0], "Index des preuves", gras_col0=True,
+    )
+    R.h2("Extrait 1 – Attaques JWT sur l'image d'origine")
+    R.para("Extrait de `jwt-fonctionnel-origine.json`, valeurs des champs `test`, `ok` et `detail` (instance locale ; `ok: false` signifie que le contrôle de sécurité échoue) :")
+    R.code([
+        '"F-003 jeton contient exp" : false, "pas de exp"',
+        '"attaque alg none refusee" : false, "HTTP 200"',
+        '"attaque HS256 signe avec l\'ancienne cle publique refusee" : false, "HTTP 200"',
+        '"attaque RS256 signe avec l\'ancienne cle privee refusee" : false, "HTTP 200"',
+    ])
+    R.para("Sur l'image corrigée, les mêmes contrôles réussissent tous (9/9) et les attaques reçoivent HTTP 401.")
+    R.h2("Extrait 2 – Tentative de fusion refusée")
+    R.para("Extrait de `tentative-fusion.json` :")
+    R.code([
+        '"date": "2026-11-06T10:51:48Z",',
+        '"requete": "PUT /repos/othmane1244/juice-shop/pulls/3/merge (merge_method=merge),',
+        '            compte proprietaire/administrateur",',
+        '"statut_http": 405,',
+        '"reponse": {"message": "2 of 2 required status checks are failing."},',
+        '"audit_corrections_avant_et_apres": "b007fff"',
+    ])
+    R.h2("Références")
+    R.puces([
+        "NVD, fiche CVE-2015-9235 ; MITRE, CWE-321, CWE-347, CWE-613, CWE-798.",
+        "OWASP Top 10 2021 ; OWASP ASVS 4.0.3 (dépôt OWASP, tag `v4.0.3`).",
+        "NIST SP 800-218 (SSDF) v1.1 ; ISO/IEC 27001:2022, annexe A.",
+        "FIRST, CVSS v3.1 Specification Document.",
+        "Loi 05-20 et décret 2-21-406 ; DNSSI 2023 ; loi 09-08.",
+    ])
+
+
 def main():
     doc = Document(str(MODELE))
     remplir_garde(doc)
@@ -1088,6 +1459,7 @@ def main():
 
     # Le modèle se termine par un paragraphe de saut de page : on écrit après.
     sommaire(R)
+    synthese_direction(R)
     introduction(R)
     theorie(R)
     demarche(R)
@@ -1095,6 +1467,9 @@ def main():
     conformite(R)
     limites(R)
     conclusion(R)
+    validation(R)
+    annexe_registre(R)
+    annexe_preuves(R)
     annexe(R)
 
     doc.core_properties.title = TITRE
