@@ -19,9 +19,9 @@ grave. La dernière colonne indique ce que la version LaTeX fait à la place.
 
 | # | Défaut | Correction dans la version LaTeX |
 |---|---|---|
-| 7 | « Synthèse pour la direction » et « Actions attendues de la direction » adressées à une direction qui n'existe pas. Pour un jury, cela sonne faux. | Remplacé par un **Résumé** et un **Abstract** avec mots-clés, comme dans un rapport d'ingénieur. |
+| 7 | « Synthèse pour la direction » et « Actions attendues de la direction » adressées à une direction qui n'existe pas. Pour un jury, cela sonne faux. | Supprimé ; un **Abstract** avec mots-clés le remplace. |
 | 8 | Tableaux de signatures vides et case « ☐ Accepter » : formulaire de cabinet, inhabituel dans un rapport de projet. | Supprimés ; la question de l'acceptation du risque est traitée dans le texte (chapitre 5). |
-| 9 | Pas de remerciements, de résumé, de liste des figures ni de liste des tableaux, pourtant attendus dans un rapport ENSA. | Ajoutés. |
+| 9 | Pas de liste des figures ni de liste des tableaux, pourtant attendues dans un rapport ENSA. | Ajoutées. |
 | 10 | Pas de bibliographie : les sources sont une liste de puces en fin d'annexe, sans renvoi dans le texte. | Bibliographie biblatex de 20 références, citées dans le texte (`\cite`). |
 | 11 | Pas de planning ni d'organisation du binôme, alors que le dépôt est individuel et que le jury voudra savoir comment vous avez travaillé. | Diagramme de Gantt aux dates réelles de l'historique git ; section sur le travail en binôme (branches, PR). |
 | 12 | Ton de consultant : titres-slogans, beaucoup de gras, encadrés « alerte » répétés. | Texte rédigé à la première personne du pluriel (« nous »), gras rare, encadrés limités à trois. |

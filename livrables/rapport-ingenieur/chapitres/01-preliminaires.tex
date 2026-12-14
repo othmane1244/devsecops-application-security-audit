@@ -1,49 +1,6 @@
 % ---------------------------------------------------------------------
-%  Remerciements, resume, abstract
+%  Abstract
 % ---------------------------------------------------------------------
-\chapter*{Remerciements}
-\addcontentsline{toc}{chapter}{Remerciements}
-
-Nous remercions le Pr.~Abdelhadi ZINEDDINE, qui a encadré ce projet dans le
-cadre du module \emph{Compliance et Gouvernance}. Son accord pour remplacer la
-plateforme Jit, devenue inaccessible en cours de projet, par des outils libres
-nous a permis de mener l'audit jusqu'au bout sans renoncer à la partie
-« intégration continue » du sujet.
-
-Nous remercions également les mainteneurs d'OWASP Juice Shop, de Trivy, de
-Semgrep, d'OSV-Scanner, de Gitleaks et de KICS : ce travail repose
-entièrement sur des outils libres et documentés.
-
-\chapter*{Résumé}
-\addcontentsline{toc}{chapter}{Résumé}
-
-Un scanner de vulnérabilités produit une liste, pas une décision. Ce projet
-applique une démarche d'audit complète à l'application volontairement
-vulnérable OWASP Juice Shop~v20.3.0 afin de répondre à une question
-précise : comment décider, preuves à l'appui, si une application peut être
-livrée ?
-
-Nous avons scanné l'image Docker de l'application avec Trivy, figée par son
-empreinte, puis trié à la main les 98~détections obtenues. Ce triage a
-conduit à trois constats démontrés, tous situés sur l'authentification par
-jetons JWT : confusion d'algorithme, clé privée de signature écrite dans le
-code et jetons sans date d'expiration. Nous les avons corrigés dans un fork
-de l'application, puis vérifiés par un contre-audit : les jetons forgés,
-acceptés auparavant (HTTP~200), sont désormais refusés (HTTP~401), et les
-417~tests serveur ainsi que les 545~tests d'API passent toujours. Un contrôle
-Trivy bloquant a été ajouté à l'intégration continue ; nous avons montré
-qu'il refuse réellement la fusion d'une modification vulnérable, y compris
-pour un administrateur. La plateforme Jit étant devenue inaccessible, son
-plan de sécurité a été reproduit avec quatre outils libres.
-
-Les constats sont rattachés aux référentiels OWASP, ISO/IEC~27001, NIST SSDF
-et au cadre marocain (loi~05-20, DNSSI). La décision de livraison, fondée sur
-des critères fixés avant les scans, est négative pour une exposition réelle
-et favorable sous conditions pour un usage pédagogique isolé.
-
-\textbf{Mots-clés :} DevSecOps, audit de sécurité, Trivy, SBOM, JWT,
-intégration continue, conformité, OWASP Juice Shop.
-
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
