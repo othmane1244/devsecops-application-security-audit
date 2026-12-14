@@ -1,0 +1,70 @@
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+Une application web moderne est rarement écrite de zéro. Une application
+Node.js courante embarque plusieurs centaines de paquets npm, auxquels
+s'ajoutent les paquets du système d'exploitation de son image Docker. Chacun
+de ces composants peut porter des vulnérabilités publiques, et il en apparaît
+de nouvelles chaque jour. Les scanners automatiques comme Trivy~\cite{trivy}
+savent les repérer en quelques minutes ; le problème n'est donc plus de
+\emph{trouver} des alertes, mais de savoir quoi en faire.
+
+C'est le point de départ de ce projet, réalisé dans le cadre du module
+\emph{Compliance et Gouvernance}. Le sujet proposé était « l'audit des
+applications modernes à l'aide de Trivy et de Jit ». Nous l'avons appliqué à
+OWASP Juice Shop~\cite{juiceshop}, une boutique en ligne écrite en Node.js et
+Angular, rendue volontairement vulnérable pour servir de terrain
+d'entraînement. Ce choix nous donnait une cible réaliste, au code public, que
+nous pouvions attaquer et modifier sans risque juridique.
+
+\section*{Problématique}
+
+Lorsqu'on scanne l'image de Juice Shop, Trivy remonte près d'une centaine de
+vulnérabilités, dont une dizaine sont classées critiques. Ce chiffre, seul, ne
+dit presque rien : certaines alertes concernent du code jamais exécuté,
+d'autres sont des doublons, et des failles graves peuvent ne figurer dans
+aucune liste. La question qui a guidé tout notre travail est donc la
+suivante :
+
+\begin{remarque}{Question directrice}
+Face à une image applicative et à la liste de vulnérabilités qu'un scanner en
+extrait, comment décider, preuves à l'appui, si cette application peut être
+livrée ?
+\end{remarque}
+
+Cette question se décompose en trois sous-questions : \emph{que contient
+réellement l'image ?} (détecter), \emph{qu'est-ce qui est effectivement
+exploitable ?} (prouver) et \emph{faut-il livrer, et selon quels critères ?}
+(décider).
+
+\section*{Objectifs}
+
+Nous nous sommes fixé les objectifs suivants :
+\begin{itemize}
+  \item réaliser un audit Trivy complet et rejouable d'une image figée par son
+        empreinte ;
+  \item trier chaque détection à la main pour séparer ce qui est signalé de ce
+        qui est exploitable ;
+  \item démontrer les failles majeures, les corriger, puis vérifier les
+        corrections par un contre-audit ;
+  \item installer dans l'intégration continue un contrôle bloquant et prouver
+        qu'il bloque réellement ;
+  \item rattacher les constats aux référentiels de conformité et rendre une
+        décision de livraison argumentée.
+\end{itemize}
+
+\section*{Organisation du rapport}
+
+Le chapitre~\ref{ch:contexte} présente le contexte du projet, son
+déroulement et l'organisation de notre binôme. Le
+chapitre~\ref{ch:theorie} rassemble les notions théoriques nécessaires :
+DevSecOps, identification des vulnérabilités, nomenclature logicielle,
+jetons JWT et cadre de conformité. Le chapitre~\ref{ch:methode} décrit la
+méthode d'audit, l'environnement et la manière dont nous avons noté les
+vulnérabilités. Le chapitre~\ref{ch:realisation} détaille la réalisation
+pratique, du scan initial au contrôle bloquant en intégration continue. Le
+chapitre~\ref{ch:conformite} traite de la conformité et de la décision de
+livraison, et le chapitre~\ref{ch:discussion} discute les limites de notre
+travail. Les annexes donnent le registre des vulnérabilités, les preuves et
+la procédure pour reproduire l'audit.

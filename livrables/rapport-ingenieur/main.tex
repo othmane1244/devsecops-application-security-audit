@@ -1,0 +1,160 @@
+% =====================================================================
+%  Rapport de projet -- module Compliance et Gouvernance (ENSA Beni Mellal)
+%  Audit de securite applicative d'OWASP Juice Shop : Trivy, CI et plan Jit
+%
+%  Compilation : latexmk -pdf main.tex
+%  (pdflatex + biber ; les figures sont dessinees en TikZ / pgfplots)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------------
+%  Langue, police, mise en page
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{newtxtext,newtxmath}          % Times, comme le modele ENSA
+\usepackage[scaled=0.86]{beramono}        % police a chasse fixe lisible
+\usepackage{microtype}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{pgfgantt}
+\usepackage[autostyle]{csquotes}
+\usepackage[backend=biber,style=numeric,sorting=none,maxbibnames=4]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------------------------------------------------------------------
+%  Couleurs : une seule couleur d'accent, celle du modele ENSA
+% ---------------------------------------------------------------------
+\definecolor{bleu}{HTML}{1F3864}
+\definecolor{gris}{HTML}{595959}
+\definecolor{fond}{HTML}{F4F6F9}
+\definecolor{rouge}{HTML}{A93226}
+\definecolor{vert}{HTML}{1E7B4B}
+
+% ---------------------------------------------------------------------
+%  Titres de chapitres sobres
+% ---------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{bleu}}
+  {\large\MakeUppercase{\chaptertitlename}~\thechapter}
+  {0.4em}
+  {\LARGE}[\vspace{0.3em}{\color{bleu}\titlerule[0.8pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\bfseries\color{bleu}}{}{0pt}
+  {\LARGE}[\vspace{0.3em}{\color{bleu}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{bleu}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{bleu}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------------------------------------------------------------------
+%  En-tete et pied de page
+% ---------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}Audit de sécurité applicative -- OWASP Juice Shop}
+\fancyhead[R]{\small\color{gris}Compliance et Gouvernance}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------------------------------------------------------------------
+%  Divers
+% ---------------------------------------------------------------------
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[table]{position=top,skip=6pt}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+\hypersetup{pdftitle={Audit de sécurité applicative d'OWASP Juice Shop},
+            pdfauthor={Othmane Aliouali, Youssef Ait Karroum}}
+
+% Encadre de remarque, utilise avec parcimonie
+\usepackage[most]{tcolorbox}
+\newtcolorbox{remarque}[1]{enhanced,breakable,colback=fond,colframe=bleu,
+  boxrule=0pt,leftrule=2.5pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  fonttitle=\bfseries\color{bleu},coltitle=bleu,colbacktitle=fond,
+  title={#1},attach title to upper={.~},before skip=8pt,after skip=8pt}
+
+% Listings
+\lstdefinestyle{rapport}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{fond},
+  frame=leftline, framerule=2pt, rulecolor=\color{bleu},
+  xleftmargin=1em, framexleftmargin=0.6em,
+  keywordstyle=\color{bleu}\bfseries,
+  commentstyle=\color{gris}\itshape,
+  stringstyle=\color{vert},
+  showstringspaces=false, breaklines=true, breakatwhitespace=false,
+  columns=fullflexible, keepspaces=true,
+  numbers=none, captionpos=t, aboveskip=0.8em, belowskip=0.6em,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1
+           {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1 {—}{{--}}1 {→}{{$\to$}}1
+}
+\lstset{style=rapport}
+\renewcommand{\lstlistingname}{Listing}
+\renewcommand{\lstlistlistingname}{Liste des listings}
+
+% =====================================================================
+\begin{document}
+
+\input{chapitres/00-garde}
+
+\pagenumbering{roman}
+\input{chapitres/01-preliminaires}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\input{chapitres/02-abreviations}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapitres/10-introduction}
+\input{chapitres/20-contexte}
+\input{chapitres/30-theorie}
+\input{chapitres/40-methode}
+\input{chapitres/50-realisation}
+\input{chapitres/60-conformite}
+\input{chapitres/70-discussion}
+\input{chapitres/80-conclusion}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliographie}
+\printbibliography[title={Bibliographie}]
+
+\appendix
+\input{chapitres/90-annexes}
+
+\end{document}

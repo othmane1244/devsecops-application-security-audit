@@ -1,0 +1,43 @@
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale}{}
+
+Ce projet partait d'une question : comment décider, preuves à l'appui, si
+une application peut être livrée ? Pour y répondre, nous avons mené sur
+OWASP Juice Shop une chaîne complète, de la détection à la décision.
+
+Le scan initial a produit 98~détections. Un triage manuel, fondé sur
+l'atteignabilité du code plutôt que sur la seule sévérité, les a réduites à
+trois constats démontrés, tous sur l'authentification JWT. Nous les avons
+corrigés et vérifiés : les jetons forgés sont désormais refusés (HTTP~401
+au lieu de 200), sans aucune régression sur les 417~tests serveur et les
+545~tests d'API. Un contrôle bloquant en intégration continue empêche leur
+retour, et nous avons montré qu'il refuse réellement une fusion, même à un
+administrateur. Malgré la disparition de la plateforme Jit, son plan de
+contrôles a été reproduit avec des outils libres.
+
+Le verdict est négatif pour une exposition réelle, et nous l'assumons :
+conclure « non livrable » à partir de critères fixés avant les scans a plus
+de valeur qu'un feu vert accordé sans méthode. La décision est traçable, et
+on ne peut la contester qu'en contestant les critères.
+
+Au-delà du résultat, ce projet nous a surtout appris à séparer ce que l'on
+confond facilement : ce qu'un outil signale, ce qui est réellement
+exploitable, ce qui est corrigé sans régression, et ce que l'on décide. Il
+nous a aussi appris qu'un contrôle de sécurité dont on n'a pas vérifié qu'il
+fonctionne n'est qu'une intention.
+
+\section*{Perspectives}
+
+Plusieurs prolongements seraient utiles :
+\begin{itemize}
+  \item faire vérifier les corrections par une équipe indépendante ;
+  \item étendre le blocage en CI aux erreurs de configuration, aujourd'hui
+        seulement collectées ;
+  \item revoir la ligne de base des 28 exceptions à leur échéance du
+        31 décembre 2026 ;
+  \item ajouter la signature des images et l'examen de la journalisation ;
+  \item refaire le rattachement avec ASVS~5.0 et l'OWASP Top~10 2025 ;
+  \item rejouer la comparaison avec la plateforme Jit si son accès est
+        rétabli.
+\end{itemize}

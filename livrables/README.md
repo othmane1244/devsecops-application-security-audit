@@ -6,7 +6,8 @@ Ce dossier regroupe ce qui est remis au jury. Le dossier d'audit complet
 
 | Livrable | Emplacement | Format |
 |---|---|---|
-| Rapport de projet (modèle ENSA) | [`rapport/Rapport_Audit_JuiceShop.pdf`](rapport/Rapport_Audit_JuiceShop.pdf) | PDF, 17 pages, et [Word](rapport/Rapport_Audit_JuiceShop.docx) modifiable |
+| Rapport de projet (modèle ENSA) | [`rapport/Rapport_Audit_JuiceShop.pdf`](rapport/Rapport_Audit_JuiceShop.pdf) | PDF, 28 pages, et [Word](rapport/Rapport_Audit_JuiceShop.docx) modifiable |
+| **Rapport d'ingénieur (LaTeX, version recommandée)** | [`rapport-ingenieur/main.pdf`](rapport-ingenieur/main.pdf) | PDF, 45 pages, source [`main.tex`](rapport-ingenieur/main.tex) |
 | Rapport final (version LaTeX) | [`rapport-latex/main.pdf`](rapport-latex/main.pdf) | PDF, source [`main.tex`](rapport-latex/main.tex) |
 | Présentation de soutenance | [`presentation/AuditTrivyJit.html`](presentation/AuditTrivyJit.html) | HTML autonome, s'ouvre dans un navigateur |
 | Codes sources et scripts | [`scripts/`](../scripts/) et le fork [`juice-shop`](https://github.com/othmane1244/juice-shop/tree/audit/corrections) | dépôt git |
@@ -30,6 +31,22 @@ powershell -ExecutionPolicy Bypass -File exporter_pdf.ps1   # table des matière
 `figures_depuis_diapos.py` lit les images de contrôle de
 `presentation/_verif/` (non versionnées) ; les figures déjà recadrées sont
 dans `rapport/figures/`, donc cette étape est facultative.
+
+## Rapport d'ingénieur (`rapport-ingenieur/`)
+
+Réécriture du rapport Word au format d'un rapport de projet d'élèves
+ingénieurs : remerciements, résumé et abstract, listes des figures et des
+tableaux, chapitre théorique, Gantt, bibliographie citée dans le texte,
+figures TikZ et extraits de code réels. Les défauts du rapport Word qui ont
+motivé cette version sont listés dans
+[`CRITIQUE-rapport-word.md`](rapport-ingenieur/CRITIQUE-rapport-word.md).
+
+Compilation (MiKTeX ou TeX Live, avec `biber`) :
+
+```powershell
+cd livrables\rapport-ingenieur
+latexmk -pdf main.tex
+```
 
 ## Présentation (`presentation/`)
 
