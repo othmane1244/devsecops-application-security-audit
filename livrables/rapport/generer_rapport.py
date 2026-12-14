@@ -521,14 +521,15 @@ def synthese_direction(R):
     R.tableau(
         ["Question", "Réponse"],
         [
-            ["Quel système a été audité ?", "OWASP Juice Shop v20.3.0 : image Docker figée par son empreinte (digest), code source et chaîne d'intégration continue d'un fork contrôlé par l'équipe. Audit en boîte blanche, sur instances locales, du 18 octobre au 11 décembre 2026."],
+            ["Quel système a été audité ?", "OWASP Juice Shop v20.3.0 : image Docker figée par son empreinte (digest), code source et chaîne d'intégration continue d'un fork contrôlé par l'équipe. Audit **interne** en boîte blanche (l'équipe a aussi corrigé le code : ce n'est pas un audit indépendant), sur instances locales, du 18 octobre au 11 décembre 2026."],
             ["Quel est le niveau de risque ?", "**Critique en exposition réelle** : injections SQL, exécution de code (`eval`) et listage de répertoires sensibles, sans authentification. Ces défauts sont voulus par l'application, qui est une cible d'entraînement."],
             ["Quelles sont les vulnérabilités critiques ?", "Trois failles de l'authentification, démontrées : n'importe qui pouvait **forger un jeton d'administrateur** qui ne périme jamais (F-001, F-002, F-003)."],
             ["Qu'est-ce qui a été corrigé ?", "Les trois failles : bibliothèques mises à jour, algorithme de signature imposé, clé retirée du code, expiration appliquée. Jetons forgés refusés (HTTP 200 → **401**), **aucune régression** (417/417 et 545/545 tests)."],
             ["Comment éviter leur retour ?", "Un contrôle Trivy **bloquant** en intégration continue : une modification qui réintroduit une dépendance vulnérable ne peut plus être fusionnée, même par un administrateur (démontré)."],
+            ["Statut du rapport", "**En attente de validation** : signatures et acceptation du risque à la réunion de clôture."],
             ["Quelle est la décision ?", "**Livraison bloquée** pour toute exposition réelle. **Acceptée sous conditions** uniquement comme cible pédagogique isolée (réseau local, données fictives)."],
         ],
-        [4.6, 11.4], "L'audit en six questions", gras_col0=True,
+        [4.6, 11.4], "L'audit en un coup d'œil", gras_col0=True,
     )
     R.tableau(
         ["Réf.", "Vulnérabilité", "Sévérité", "CVSS 3.1", "Statut"],
@@ -743,8 +744,8 @@ def demarche(R):
         [
             ["18 octobre", "Plan de réalisation et critères de livraison, avant tout scan"],
             ["20 octobre", "Scan initial Trivy de l'image (98 détections)"],
-            ["20 – 29 octobre", "Triage manuel, fiches d'analyse 01 à 21, synthèse des risques"],
-            ["4 novembre", "Corrections dans le fork, contre-audit, rescan à base identique"],
+            ["20 – 29 octobre", "Triage manuel : fiches par paquet 01 à 19, bilan (20), synthèse des risques (21)"],
+            ["4 novembre", "Corrections dans le fork, contre-audit, rescan à base identique ; fiche 22 (28 détections apparues après le 20 octobre)"],
             ["6 novembre", "Démonstration du blocage en CI ; validation de la substitution de Jit par l'encadrant"],
             ["11 décembre", "Matrice de conformité, note de cadrage, plan d'actions"],
         ],
@@ -776,7 +777,8 @@ def demarche(R):
         ["Élément", "Valeur"],
         [
             ["Application", "OWASP Juice Shop v20.3.0 (Node.js, Express, Angular)"],
-            ["Image auditée", "`bkimminich/juice-shop`, figée par digest `sha256:cea5a4af…3bf27`"],
+            ["Image auditée", "`bkimminich/juice-shop:v20.3.0`, index `sha256:cea5a4af…3bf27`, configuration (ImageID) `sha256:40606cfb…823c`"],
+            ["Image corrigée", "`juice-shop-corrige:audit-lock`, construite depuis le fork : nouvel artefact, configuration (ImageID) `sha256:e250af15…c37d`"],
             ["Plateforme", "linux/amd64"],
             ["Scanner principal", "Trivy 0.76.0"],
             ["Outils complémentaires", "Semgrep, OSV-Scanner, Gitleaks, KICS"],
@@ -786,10 +788,13 @@ def demarche(R):
         [4.2, 11.8], "Cible et environnement de l'audit", gras_col0=True,
     )
     R.encadre(
-        "Pourquoi figer l'image par digest",
-        "Un tag comme `v20.3.0` peut être republié. Le digest identifie une image octet par octet : "
-        "il garantit que l'image analysée, corrigée et re-scannée est toujours la même, et qu'un "
-        "tiers peut rejouer l'audit.",
+        "Empreintes des images et base de comparaison",
+        "Un tag comme `v20.3.0` peut être republié ; l'empreinte (digest) identifie une image "
+        "octet par octet. Elle garantit que l'image **d'origine** analysée au scan initial et au "
+        "rescan est la même, et qu'un tiers peut la retrouver. L'image **corrigée** est un "
+        "**nouvel artefact**, avec sa propre empreinte. Ce qui rend la comparaison avant/après "
+        "équitable, c'est que les deux images ont été scannées le même jour avec la **même base "
+        "Trivy**, téléchargée une fois puis réutilisée (`--skip-db-update`).",
     )
     R.h2("2.5 Méthodologie de notation")
     R.para(
@@ -857,7 +862,9 @@ def pratique(R):
 
     R.h2("3.2 Triage manuel des détections")
     R.para(
-        "Chaque détection a été examinée à la main dans **22 fiches d'analyse**, paquet par paquet. "
+        "Chaque détection a été examinée à la main dans **19 fiches par paquet** (01 à 19), complétées "
+        "par le bilan du scan (20), la synthèse des risques (21) et le tri des 28 détections apparues "
+        "après le 20 octobre (22), soit **22 fiches d'analyse** au total. "
         "Le triage vérifie l'**usage réel du paquet** dans le code exécuté, à partir du relevé des "
         "modules chargés à l'exécution, et pas seulement la liste des dépendances déclarées. Un "
         "paquet vulnérable jamais chargé ne porte pas le même risque qu'un paquet situé sur le "
@@ -1267,32 +1274,51 @@ def annexe(R):
         ["Livrable", "Contenu"],
         [
             ["Rapport", "Le présent document"],
-            ["Codes sources et scripts", "Dépôt d'audit (méthode, 22 fiches d'analyse, rapports JSON, scripts) et fork `juice-shop` (corrections, workflow « Audit Trivy », `.trivyignore.yaml`)"],
+            ["Codes sources et scripts", "Dépôt d'audit (méthode, fiches d'analyse 01 à 22, rapports JSON, scripts) et fork `juice-shop` (corrections, workflow « Audit Trivy », `.trivyignore.yaml`)"],
             ["Vidéo de démonstration", "Démonstration du scan, de l'attaque JWT avant/après et du blocage en CI"],
             ["Présentation", "Diaporama Manim Slides autonome (`AuditTrivyJit.html`)"],
         ],
         [4.6, 11.4], "Livrables déposés", gras_col0=True,
     )
     R.para(
-        "Principales commandes pour rejouer l'audit, sous forme simplifiée. Dans le projet, Trivy "
-        "est exécuté dans un conteneur avec un cache de base partagé ; la procédure complète, pas à "
-        "pas, figure dans le `README` du dépôt d'audit."
+        "Les outils sont épinglés par empreinte : un autre auditeur exécute exactement les mêmes "
+        "binaires. Les empreintes complètes, les prérequis Docker et toutes les commandes (audit "
+        "initial, sections 1 à 9 ; contre-audit, section 10) figurent dans le `README` du dépôt "
+        "d'audit."
     )
+    R.tableau(
+        ["Outil", "Version", "Image épinglée (début de l'empreinte)"],
+        [
+            ["Trivy", "0.76.0", "`aquasec/trivy@sha256:2416d1f7…`"],
+            ["Semgrep", "1.183.0", "`semgrep/semgrep@sha256:2e45517a…`"],
+            ["OSV-Scanner", "2.7.0", "`ghcr.io/google/osv-scanner@sha256:4f3b7e2c…`"],
+            ["Gitleaks", "8.30.1", "`zricethezav/gitleaks@sha256:c00b6bd0…`"],
+            ["KICS", "2.2.0", "`checkmarx/kics@sha256:ef29dbac…`"],
+            ["Docker", "29.1.2", "Docker Desktop, moteur WSL 2, plateforme linux/amd64"],
+            ["Node.js", "24.14.1", "Scripts `.mjs` du dépôt (modules intégrés seulement)"],
+        ],
+        [3.2, 2.4, 10.4], "Versions exactes des outils", gras_col0=True,
+    )
+    R.para("Commandes du scan initial et du contre-audit (PowerShell). `$juiceImage` et `$trivyImage` reçoivent les références complètes du tableau ci-dessus, données en entier dans le `README` :")
     R.code([
-        "# 1. Récupérer l'image figée",
-        "docker pull bkimminich/juice-shop@sha256:<digest>",
+        "$juiceImage = \"bkimminich/juice-shop@sha256:<empreinte complète>\"",
+        "$trivyImage = \"aquasec/trivy@sha256:<empreinte complète>\"",
+        "docker volume create trivy-cache",
+        "docker save --output .\\reports\\juice-shop-image.tar $juiceImage",
+        "docker run --rm `",
+        "  --mount \"type=volume,source=trivy-cache,target=/root/.cache/trivy\" `",
+        "  --mount \"type=bind,source=$($PWD.Path)\\reports,target=/reports\" `",
+        "  $trivyImage image --db-repository ghcr.io/aquasecurity/trivy-db:2 `",
+        "  --scanners vuln --timeout 15m --format json `",
+        "  --output /reports/trivy-image-initial.json `",
+        "  --input /reports/juice-shop-image.tar",
         "",
-        "# 2. Vulnérabilités, secrets, configuration",
-        "trivy image --scanners vuln,secret,misconfig --format json `",
-        "  --output reports/trivy-image-initial.json bkimminich/juice-shop@sha256:<digest>",
-        "",
-        "# 3. Nomenclature logicielle",
-        "trivy image --format cyclonedx --output reports/sbom/juice-shop.cdx.json `",
-        "  bkimminich/juice-shop@sha256:<digest>",
-        "",
-        "# 4. Contrôle CI : ne bloquer que les nouvelles CRITICAL/HIGH corrigeables",
-        "trivy fs --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 `",
-        "  --ignorefile .trivyignore.yaml .",
+        "# Contre-audit : même base pour les deux images (--skip-db-update),",
+        "# puis comparaison et attaques JWT (README, section 10)",
+        "node scripts/compare-trivy.mjs reports/trivy-image-v20.3.0-rescan.json `",
+        "  reports/trivy-image-corrige.json",
+        "node scripts/contre-audit-jwt.mjs http://localhost:3303 `",
+        "  <ancienne-cle.pem> <ancienne-cle-pub.pem>",
     ])
 
 
@@ -1302,6 +1328,13 @@ def validation(R):
         "Ce chapitre formalise la clôture de l'audit. Les signatures sont apposées lors de la "
         "réunion de clôture qui suit la soutenance ; tant qu'elles manquent, l'acceptation du "
         "risque n'est **pas** prononcée."
+    )
+    R.encadre(
+        "Statut du rapport : EN ATTENTE DE VALIDATION",
+        "À la date de remise, ce rapport n'est ni signé par les auditeurs ni validé par le "
+        "commanditaire. Il ne vaut **pas** acceptation du risque. Une fois les signatures "
+        "apposées, la version signée remplace celle-ci dans le dépôt.",
+        genre="alerte",
     )
     R.h2("Attestation des auditeurs")
     R.para(
@@ -1353,7 +1386,8 @@ def annexe_registre(R):
         ["Source", "Scan Trivy initial : avis `CVE-2015-9235` (CRITICAL) sur `jsonwebtoken` 0.1.0 et 0.4.0"],
         ["Identifiants", "CVE-2015-9235 ; CWE-347 ; OWASP A02:2021, A07:2021 ; ASVS V3.5.3"],
         ["Emplacement", "Vérificateurs JWT de l'application (`express-jwt` 0.1.3, `jsonwebtoken` 0.1.0 / 0.4.0), sans liste d'algorithmes autorisés"],
-        ["CVSS 3.1", "`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` = **9.1** : une requête réseau, sans compte ; lecture et modification des données de tout compte"],
+        ["CVSS 3.1", "`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` = **9.1** : une requête réseau, sans compte ; le jeton forgé porte le rôle administrateur"],
+        ["Conditions démontrées", "Jetons `alg: none` et HS256 forgés avec le rôle `admin`, acceptés sans compte sur `/rest/basket/1`. A:N car aucun impact sur la disponibilité n'a été observé ; la NVD note l'avis 9.8 (`CVSS:3.0/…/A:H`) dans l'absolu"],
         ["Criticité retenue", "**Critique** (impact critique × difficulté très faible)"],
         ["Impact", "Contournement complet de l'authentification sur les routes protégées"],
         ["Preuve", "Jetons `alg: none` et HS256 acceptés (HTTP 200) : `reports/contre-audit/jwt-fonctionnel-origine.json`"],
@@ -1365,6 +1399,7 @@ def annexe_registre(R):
         ["Identifiants", "CWE-321, CWE-798 ; OWASP A02:2021 ; ASVS V6.4.1, V6.4.2 ; DNSSI CRYPTO-MES-GESTCLE"],
         ["Emplacement", "`lib/insecurity.ts:21` et sa copie compilée `build/lib/insecurity.js:55` ; paire de `encryptionkeys/jwt.pub`"],
         ["CVSS 3.1", "`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` = **9.1** : la clé est publique ; tout jeton signé avec elle est accepté"],
+        ["Conditions démontrées", "Jeton RS256 signé avec la clé du code, rôle `admin`, accepté sans compte (HTTP 200). Pas d'avis NVD : défaut propre à l'application"],
         ["Criticité retenue", "**Critique** (impact critique × difficulté très faible)"],
         ["Impact", "Signature d'un jeton valide pour n'importe quel utilisateur ou rôle, y compris administrateur"],
         ["Preuve", "Paire vérifiée cryptographiquement (`scripts/keycheck.py`, 4/11/2026) ; jeton RS256 forgé accepté (HTTP 200) : `jwt-fonctionnel-origine.json`"],
@@ -1376,12 +1411,29 @@ def annexe_registre(R):
         ["Identifiants", "CWE-613 ; OWASP A07:2021 ; ASVS V3.3.1, V3.3.2"],
         ["Emplacement", "Fonction `authorize()`, `lib/insecurity.ts:54` (copie compilée `build/lib/insecurity.js:72`)"],
         ["CVSS 3.1", "`AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N` = **7.4** : il faut d'abord obtenir un jeton (complexité élevée)"],
+        ["Conditions démontrées", "Absence du champ `exp` dans le jeton émis (démontrée). La réutilisation d'un jeton ancien n'a **pas** été rejouée : AC:H traduit ce prérequis non démontré. Pas d'avis NVD propre"],
         ["Criticité retenue", "**Élevée** (impact élevé × difficulté faible) ; aggrave F-002 : un jeton forgé ne périme jamais"],
         ["Impact", "Un jeton volé ou forgé reste valable indéfiniment"],
         ["Preuve", "Aucun champ `exp` dans le jeton émis : `jwt-fonctionnel-origine.json`"],
         ["Recommandation", "`jsonwebtoken` 9, qui applique `expiresIn` ; à terme, expiration sur inactivité et révocation (A7)"],
         ["Statut", "**Corrigé et vérifié** : `exp − iat = 6 h`, jeton expiré refusé (401). ASVS V3.3.2 reste non satisfaite (R-08)"],
     ])
+    R.h2("Références CVSS")
+    R.para(
+        "Chaque vecteur peut être recalculé dans le calculateur officiel du FIRST en ouvrant "
+        "l'adresse correspondante :"
+    )
+    R.tableau(
+        ["Réf.", "Adresse de vérification"],
+        [
+            ["F-001, F-002", "`https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N`"],
+            ["F-003", "`https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N`"],
+            ["CVE-2015-9235", "`https://nvd.nist.gov/vuln/detail/CVE-2015-9235` (note NVD reprise dans `reports/trivy-image-initial.json`)"],
+            ["Spécification", "`https://www.first.org/cvss/v3.1/specification-document`"],
+        ],
+        [3.0, 13.0], "Vérification des scores CVSS", gras_col0=True,
+    )
+
     R.h2("Risques résiduels")
     R.tableau(
         ["Réf.", "Risque", "Criticité", "Statut"],
