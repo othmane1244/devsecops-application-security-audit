@@ -3,3 +3,5 @@ _verif/
 __pycache__/
 # Cache de rendu Manim (se régénère, le HTML contient déjà les vidéos)
 media/
+# Fichiers de Manim Slides (se régénèrent au rendu ; le HTML suffit pour présenter)
+slides/

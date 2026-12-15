@@ -35,7 +35,11 @@ toujours **détection**, **preuve d’exploitabilité**, **correction vérifiée
 
 ```text
 .
-├── livrables/          rendus de soutenance : rapport (Word, PDF, LaTeX) et présentation
+├── livrables/          rendus de soutenance
+│   ├── livrable-final/ archive ZIP à déposer sur Classroom
+│   ├── rapport-ingenieur/  rapport LaTeX (PDF + sources)
+│   ├── video/          vidéo de démonstration sous-titrée
+│   └── presentation/   présentation HTML et script oral
 ├── docs/               dossier d'audit
 │   ├── audit/          démarche ISO 19011 : cadrage, plan d'actions, synthèse direction
 │   ├── analysis/       triage : une fiche par paquet (01 à 22)
@@ -49,7 +53,7 @@ toujours **détection**, **preuve d’exploitabilité**, **correction vérifiée
 └── .github/workflows/  contrôle de secrets (Gitleaks) sur ce dépôt
 ```
 
-Les **livrables de soutenance** (rapport et présentation) sont décrits dans
+Les **livrables de soutenance** (rapport, vidéo, présentation, archive) sont décrits dans
 [`livrables/README.md`](livrables/README.md).
 
 ## Architecture
