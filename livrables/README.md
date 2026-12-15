@@ -9,6 +9,7 @@ Ce dossier regroupe ce qui est remis au jury. Le dossier d'audit complet
 | Rapport de projet (modèle ENSA) | [`rapport/Rapport_Audit_JuiceShop.pdf`](rapport/Rapport_Audit_JuiceShop.pdf) | PDF, 28 pages, et [Word](rapport/Rapport_Audit_JuiceShop.docx) modifiable |
 | **Rapport d'ingénieur (LaTeX, version recommandée)** | [`rapport-ingenieur/main.pdf`](rapport-ingenieur/main.pdf) | PDF, 42 pages, source [`main.tex`](rapport-ingenieur/main.tex) |
 | Rapport final (version LaTeX) | [`rapport-latex/main.pdf`](rapport-latex/main.pdf) | PDF, source [`main.tex`](rapport-latex/main.tex) |
+| **Archive à déposer sur Classroom** | [`livrable-final/LIVRABLE-FINAL-Audit-JuiceShop.zip`](livrable-final/LIVRABLE-FINAL-Audit-JuiceShop.zip) | ZIP, 4 Mo : rapport, codes et scripts, vidéo de démonstration |
 | Présentation de soutenance | [`presentation/AuditTrivyJit.html`](presentation/AuditTrivyJit.html) | HTML autonome, s'ouvre dans un navigateur |
 | Codes sources et scripts | [`scripts/`](../scripts/) et le fork [`juice-shop`](https://github.com/othmane1244/juice-shop/tree/audit/corrections) | dépôt git |
 | Vidéo de démonstration | à déposer sur Classroom | MP4 |
