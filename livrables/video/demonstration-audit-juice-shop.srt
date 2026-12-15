@@ -1,0 +1,131 @@
+1
+00:00:00,000 --> 00:00:04,933
+Démonstration du projet d'audit DevSecOps — vidéo sans audio, sous-titrée.
+
+2
+00:00:06,067 --> 00:00:11,733
+Question du projet : décider, preuves à l'appui, si une application peut être livrée.
+
+3
+00:00:11,733 --> 00:00:16,067
+Démarche en quatre étapes : détecter, prouver, corriger, décider.
+
+4
+00:00:17,200 --> 00:00:24,667
+Les images auditées sont figées : Juice Shop v20.3.0 d'origine et l'image corrigée construite depuis notre fork.
+
+5
+00:00:24,667 --> 00:00:31,200
+L'outil Trivy 0.76.0 est lui aussi présent localement, avec sa base de vulnérabilités en cache.
+
+6
+00:00:31,833 --> 00:00:40,615
+Les deux versions tournent en local : l'origine sur le port 3300, la version corrigée sur le port 3303.
+
+7
+00:00:41,248 --> 00:00:48,248
+La cible : OWASP Juice Shop, une boutique en ligne volontairement vulnérable, conçue pour l'entraînement.
+
+8
+00:00:49,382 --> 00:00:56,848
+Étape 1 — Détecter : Trivy analyse l'image d'origine puis l'image corrigée, avec la même base de vulnérabilités.
+
+9
+00:00:56,848 --> 00:01:01,582
+Les deux rapports JSON sont produits en direct ; on les résume ensuite.
+
+10
+00:01:01,582 --> 00:01:08,715
+Origine : 125 détections, dont CVE-2015-9235 sur jsonwebtoken. Version corrigée : 106, et la CVE a disparu.
+
+11
+00:01:08,715 --> 00:01:15,582
+Le rapport donne 124 → 105 avec la base du 4 novembre ; celle du cache date du 6 : même écart de 19.
+
+12
+00:01:16,215 --> 00:01:22,882
+Le scan initial du 20 octobre comptait 98 détections : la plupart concernent du code jamais exécuté.
+
+13
+00:01:22,882 --> 00:01:30,415
+Le triage manuel, fondé sur l'atteignabilité, les réduit à 3 constats démontrés, tous sur l'authentification JWT.
+
+14
+00:01:31,548 --> 00:01:38,748
+Étape 2 — Prouver. F-002 : la clé privée qui signe les jetons est écrite en dur dans le code (tronquée ici).
+
+15
+00:01:38,748 --> 00:01:46,482
+F-001 : le vérificateur n'impose aucun algorithme. F-003 : jsonwebtoken 0.4.0 ignore la durée de validité de 6 h.
+
+16
+00:01:47,115 --> 00:01:54,715
+Attaque F-001 : on forge un jeton administrateur NON signé (en-tête alg: none), sans connaître aucun mot de passe.
+
+17
+00:01:54,715 --> 00:02:00,248
+Sur l'origine : HTTP 200 — le panier de l'administrateur est lu avec ce faux jeton.
+
+18
+00:02:00,248 --> 00:02:04,915
+Sur la version corrigée : HTTP 401 — le jeton non signé est refusé.
+
+19
+00:02:05,548 --> 00:02:12,748
+Le script de contre-audit rejoue les trois attaques et vérifie aussi le parcours normal (connexion, panier).
+
+20
+00:02:12,748 --> 00:02:20,282
+Origine : 4 contrôles sur 9 seulement. Les trois jetons forgés sont acceptés et le jeton émis n'expire jamais.
+
+21
+00:02:20,915 --> 00:02:28,248
+Étape 3 — Corriger. Dans le fork : RS256 imposé, clé fournie à l'exécution, bibliothèques JWT mises à jour.
+
+22
+00:02:28,882 --> 00:02:35,615
+Contre-audit de la version corrigée : 9 contrôles sur 9. Les trois attaques sont refusées (HTTP 401).
+
+23
+00:02:35,615 --> 00:02:42,482
+Le parcours normal fonctionne toujours, et le jeton expire après 6 h : la correction n'a rien cassé.
+
+24
+00:02:43,115 --> 00:02:49,848
+Pour empêcher le retour du défaut, un contrôle Trivy bloquant tourne sur chaque pull request du fork.
+
+25
+00:02:49,848 --> 00:02:56,648
+Test du 6 novembre : la PR n°3 réintroduit jsonwebtoken 0.4.0 → les 2 contrôles obligatoires échouent.
+
+26
+00:02:56,648 --> 00:03:02,315
+Ces 2 contrôles sont exigés par la protection de la branche, administrateurs compris.
+
+27
+00:03:02,315 --> 00:03:08,248
+Tentative de fusion : GitHub la refuse (HTTP 405), même pour le propriétaire du dépôt.
+
+28
+00:03:08,882 --> 00:03:15,948
+La plateforme Jit étant devenue inaccessible, son plan de sécurité a été reproduit avec des outils libres.
+
+29
+00:03:15,948 --> 00:03:21,682
+Semgrep, OSV-Scanner, Gitleaks et KICS tournent dans la CI, épinglés par empreinte.
+
+30
+00:03:22,315 --> 00:03:28,382
+Bilan : jetons forgés refusés, 9/9 contrôles, aucune régression (417/417 et 545/545 tests).
+
+31
+00:03:28,382 --> 00:03:35,982
+Étape 4 — Décider : livraison bloquée pour une exposition réelle (injections SQL, eval… restent des défis voulus).
+
+32
+00:03:35,982 --> 00:03:42,315
+Acceptée seulement comme cible pédagogique isolée, sur réseau local, avec des données fictives.
+
+33
+00:03:43,448 --> 00:03:49,448
+Merci. Codes, preuves et rapport : dépôt othmane1244/devsecops-application-security-audit.
